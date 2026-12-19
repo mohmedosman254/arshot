@@ -47,7 +47,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 /* ===== اللعب ===== */
 #game{position:fixed;inset:0;overflow:hidden;background:#000}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-#game.shake #video,#game.shake #gun{animation:shake .22s linear}
+#game.shake #gun{animation:shake .22s linear}
 @keyframes shake{
   0%{transform:translate(0,0)}20%{transform:translate(-6px,4px)}
   40%{transform:translate(5px,-5px)}60%{transform:translate(-4px,-3px)}
@@ -195,7 +195,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #myNameChip{position:absolute;top:calc(96px + env(safe-area-inset-top));left:12px;
   font-size:12px;font-weight:700;color:var(--cyan);background:rgba(0,0,0,.55);
   padding:3px 10px;border-radius:9px;pointer-events:none}
-#dmgLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#dmgLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:10}
 .dmgNum{position:absolute;font-size:36px;font-weight:900;color:#ffd400;letter-spacing:.01em;
   text-shadow:0 0 14px rgba(255,120,0,.95),0 3px 10px rgba(0,0,0,.95);animation:dmgUp 1s ease-out forwards;white-space:nowrap}
 .dmgNum.hurt{color:#ff5a6a;text-shadow:0 0 12px rgba(255,43,61,.9)}
@@ -306,7 +306,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #gunWrap{right:calc(var(--safeR) + 6px);bottom:calc(var(--safeB) + 88px);width:min(56vw,232px)}
 
 /* زووم AIM */
-#video{transform:scale(var(--zoom,1));transition:transform .16s ease;transform-origin:50% 50%}
+#video{transform:scale(calc(var(--zoom,1) * var(--punch,1)));transition:transform .17s ease;transform-origin:50% 50%}
 #game.aiming{--zoom:1.8}
 #game.aiming #crosshair i{opacity:.55}
 
@@ -377,3 +377,23 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #ammoV.empty .aTicks i{background:rgba(255,43,61,.4)}
 #ammoV.empty .aNum b{color:#ff2b3d}
 @keyframes ammoPulse{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* أثر الإصابة على شاشة اللي بيتضرب */
+#vignette{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;
+  background:radial-gradient(ellipse at 50% 50%, rgba(255,0,40,0) 38%, rgba(200,0,25,.55) 74%, rgba(150,0,15,.92) 100%);
+  transition:opacity .38s ease-out}
+#vignette.pulse{transition:opacity .06s ease-in}
+#taggedOut{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 45%, rgba(120,0,10,.55), rgba(0,0,0,.88) 75%);
+  opacity:0;transition:opacity .18s ease}
+#taggedOut.on{opacity:1}
+#taggedOut .toInner{text-align:center;padding:18px}
+#taggedOut .toTitle{font-size:clamp(30px,10vw,52px);font-weight:900;color:#ff2b3d;letter-spacing:.06em;
+  direction:ltr;text-shadow:0 0 26px rgba(255,43,61,.9)}
+#taggedOut .toSub{margin:10px 0 0;font-size:14px;color:#ffd9dd}
+
+/* بيعالج نفسه */
+.vFill.healing{animation:healPulse .9s ease-in-out infinite}
+@keyframes healPulse{0%,100%{box-shadow:0 0 0 0 rgba(92,255,154,0);filter:brightness(1)}
+  50%{box-shadow:0 0 12px 2px rgba(92,255,154,.85);filter:brightness(1.35)}}
+#hpV:has(.healing) b{color:#8dffb4;text-shadow:0 0 12px rgba(92,255,154,.8)}
