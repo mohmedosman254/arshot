@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#000000">
 <title>AR شوت — لعبة الكاميرا</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23000%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22none%22 stroke=%22%2339ff14%22 stroke-width=%223%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%222%22 fill=%22%23ff2b3d%22/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,6 +44,7 @@
   <div id="oppHpWrap" hidden><div id="oppHpBar"></div><span id="oppHpNum">200</span><span class="oppLbl" data-i18n="rival">صاحبك</span></div>
   <div id="roundBanner" hidden></div>
 
+  <div id="rotateHint" hidden><div class="rotBox"><span>↻</span><b data-i18n="rotate">لف الموبايل بالعرض</b></div></div>
   <div id="taggedOut" hidden><div class="toInner"><div class="toTitle">TAGGED OUT</div><p class="toSub" data-i18n="taggedSub">صحتك خلصت — خرجت من الجولة</p></div></div>
   <div id="myNameChip" data-i18n="player">لاعب</div>
   <div id="dmgLayer"></div>
