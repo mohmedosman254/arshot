@@ -306,7 +306,7 @@
       m.el.style.top = y + 'px';
       m.el.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
       m.el.style.opacity = Math.abs(dy) > 75 ? '0.22' : '1';
-      m.hot = Math.abs(dy / degPerPx) < 46 && Math.abs(y - H / 2) < 62;
+      m.hot = Math.abs(dy / degPerPx) < 46 && Math.abs(y - H / 2) < 100;
       m.el.classList.toggle('hot', m.hot);
     });
   }
