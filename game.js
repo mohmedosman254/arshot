@@ -64,7 +64,7 @@
       noCam: 'مش شايف الكاميرا', miss: 'خابت', capturedOk: 'تم تسجيل اللون',
       heal: 'صحة +40', upgradeTo: 'ترقية! بقت {w}', upgradePow: 'ترقية! قوة أعلى +{n}',
       gotWeapon: 'معاك {w}', power: 'قوة {d} · {a} طلقة', sensorOff: 'الحساسات مش متاحة — اسحب بإصبعك على الشاشة تلف حوالين نفسك',
-      mk_health: 'صحة', mk_upgrade: 'ترقية', mk_weapon: 'سلاح', teammate: 'ده زميلك في التيم',
+      mk_health: 'صحة', mk_upgrade: 'ترقية', mk_weapon: 'سلاح', teammate: 'ده زميلك في التيم', rotate: 'لف الموبايل بالعرض',
       mpConnected: 'متصل ✓', mpOnline: 'متصل', mpWith: 'مع {n}', mpConnectedTo: 'متصل بـ {n}',
       mpLeft: '{n} خرج من الروم', mpErr: 'حصلت مشكلة في الاتصال', mpNoLib: 'مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.',
       mpPreparing: 'بجهّز الروم…', mpCodeReady: 'الكود جاهز — ابعتوه لصاحبك', mpCodeTaken: 'الكود محجوز، بجرّب كود تاني…',
@@ -99,7 +99,7 @@
       noCam: 'Camera not visible', miss: 'Miss', capturedOk: 'Colour captured',
       heal: 'Health +40', upgradeTo: 'Upgraded! Now {w}', upgradePow: 'Upgraded! Power +{n}',
       gotWeapon: 'You have {w}', power: 'Power {d} · {a} rounds', sensorOff: 'Sensors unavailable — drag your finger to look around',
-      mk_health: 'Health', mk_upgrade: 'Upgrade', mk_weapon: 'Weapon', teammate: 'That is your teammate',
+      mk_health: 'Health', mk_upgrade: 'Upgrade', mk_weapon: 'Weapon', teammate: 'That is your teammate', rotate: 'Rotate your phone to landscape',
       mpConnected: 'Connected ✓', mpOnline: 'Online', mpWith: 'With {n}', mpConnectedTo: 'Connected to {n}',
       mpLeft: '{n} left the room', mpErr: 'Connection problem', mpNoLib: 'Connection library not loaded. Check your internet and retry.',
       mpPreparing: 'Preparing room…', mpCodeReady: 'Code ready — send it to your friend', mpCodeTaken: 'Code taken, trying another…',
@@ -1268,6 +1268,18 @@
   let savedLang = 'ar';
   try { savedLang = localStorage.getItem('arshot_lang') || 'ar'; } catch (e) {}
   setTimeout(() => applyLang(savedLang), 0);
+  function tryLandscape() {
+    try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+  }
+  function updateRotateHint() {
+    const h = document.getElementById('rotateHint');
+    if (!h) return;
+    const portrait = window.innerHeight > window.innerWidth;
+    h.hidden = !(portrait && els.game && !els.game.hidden);
+  }
+  window.addEventListener('resize', updateRotateHint);
+  window.addEventListener('orientationchange', () => setTimeout(updateRotateHint, 250));
   els.startBtn.addEventListener('click', async () => {
     els.introErr.hidden = true;
     els.startBtn.disabled = true;
@@ -1282,6 +1294,8 @@
       startSensors();
       els.intro.hidden = true;
       els.game.hidden = false;
+      updateRotateHint();
+      tryLandscape();
       startTimer();
       measureHud(); setTimeout(measureHud, 600);
       if (!loopOn) { loopOn = true; requestAnimationFrame(loop); }
