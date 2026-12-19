@@ -496,16 +496,32 @@
   }
   const GUN_IMG = {
     pistol: 'ar-pistol.webp',
-    smg: 'ar-smg.webp',
-    sniper: 'ar-sniper.webp',
+    smg: 'ar-smg2.webp',
+    sniper: 'ar-sniper2.webp',
     bazooka: 'ar-bazooka (2).webp',
   };
 
+  const MUZZLE_AT = { pistol: [0.14, 0.13], smg: [0.12, 0.12], sniper: [0.05, 0.12], bazooka: [0.10, 0.20] };
+  function placeMuzzle() {
+    const img = els.gunWrap && els.gunWrap.querySelector('img');
+    if (!img || !els.muzzle) return;
+    const r = img.getBoundingClientRect();
+    if (r.width < 10) return;
+    const f = MUZZLE_AT[S.weapon] || [0.14, 0.14];
+    els.muzzle.style.left = (r.left + r.width * f[0]).toFixed(1) + 'px';
+    els.muzzle.style.top = (r.top + r.height * f[1]).toFixed(1) + 'px';
+    els.muzzle.style.bottom = 'auto';
+    els.muzzle.style.transform = 'translate(-50%,-50%)';
+  }
   function paintGun() {
+    els.gunWrap.className = S.weapon === 'pistol' ? 'w-pistol' : 'w-big';
     const src = GUN_IMG[S.weapon];
     if (src) {
       els.gunWrap.innerHTML = '<img class="gunImg" src="' + src + '" alt="">';
       els.gunWrap.classList.remove('svgGun');
+      const im = els.gunWrap.querySelector('img');
+      if (im) im.addEventListener('load', placeMuzzle);
+      setTimeout(placeMuzzle, 60);
     } else {
       els.gunWrap.innerHTML = gunSvg(S.weapon);
       els.gunWrap.classList.add('svgGun');
@@ -746,6 +762,7 @@
     shotSound(w.id);
     els.redflash.classList.add('on');
     setTimeout(() => els.redflash.classList.remove('on'), 90);
+    placeMuzzle();
     els.muzzle.classList.remove('on');
     void els.muzzle.offsetWidth;
     els.muzzle.classList.add('on');
@@ -1239,6 +1256,6 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
-  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage,
+  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
