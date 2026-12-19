@@ -8,6 +8,14 @@
     wName: $('#wName'), oppScore: $('#oppScore'), popup: $('#popup'),
     hitBanner: $('#hitBanner'), mpChip: $('#mpChip'), sensorChip: $('#sensorChip'),
     hpBar: $('#hpBar'), hpNum: $('#hpNum'), pickupToast: $('#pickupToast'),
+    oppHpWrap: $('#oppHpWrap'), oppHpBar: $('#oppHpBar'), oppHpNum: $('#oppHpNum'),
+    roundBanner: $('#roundBanner'), roundEnd: $('#roundEnd'), reTitle: $('#reTitle'),
+    reScore: $('#reScore'), matchEnd: $('#matchEnd'), meTitle: $('#meTitle'),
+    meScore: $('#meScore'), rematchBtn: $('#rematchBtn'), meExit: $('#meExit'),
+    startMatch: $('#startMatch'), nameInput: $('#nameInput'), settingsBtn: $('#settingsBtn'),
+    settingsPanel: $('#settingsPanel'), breakOpts: $('#breakOpts'), breakInput: $('#breakInput'),
+    closeSettings: $('#closeSettings'), myNameChip: $('#myNameChip'), dmgLayer: $('#dmgLayer'),
+    reSub: $('#reSub'), reCountdown: $('#reCountdown'),
     world: $('#world'), gunWrap: $('#gunWrap'),
     shootBtn: $('#shootBtn'), captureBtn: $('#captureBtn'), reloadBtn: $('#reloadBtn'),
     endBtn: $('#endBtn'), mpBtn: $('#mpBtn'),
@@ -20,6 +28,7 @@
     againBtn: $('#againBtn'), homeBtn: $('#homeBtn'),
   };
 
+  const MAX_HP = 200;
   const HIT_TOLERANCE = 32;      // CIE76 deltaE
   const WEAPONS = [
     { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 10, reload: 1100, gain: 10 },
@@ -29,12 +38,15 @@
   ];
 
   const S = {
-    hp: 100, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0,
+    hp: MAX_HP, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0,
     target: null, stream: null, reloading: false, name: 'لاعب',
     weapon: 'pistol', level: 0, ammo: {}, lastShot: 0, cooldown: false,
     markers: [], yaw: 0, pitch: 0, haveSensor: false,
   };
   WEAPONS.forEach((w) => { S.ammo[w.id] = w.ammo; });
+  let breakMs = 5000;
+  try { const v = parseInt(localStorage.getItem('arshot_break') || '', 10); if (v >= 1 && v <= 60) breakMs = v * 1000; } catch (e) {}
+  const MATCH = { on: false, round: 0, myWins: 0, oppWins: 0, state: 'idle', myPicked: false, oppPicked: false, oppHp: MAX_HP };
   const weaponOf = (id) => WEAPONS.find((w) => w.id === id) || WEAPONS[0];
   const curWeapon = () => weaponOf(S.weapon);
   const dmgOf = (w) => Math.round(w.dmg * (1 + S.level * 0.35));
@@ -165,7 +177,11 @@
     els.combo.textContent = '×' + Math.max(1, S.combo);
     els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
     els.hpNum.textContent = S.hp;
-    els.hpBar.style.width = Math.max(0, Math.min(100, (S.hp / 120) * 100)) + '%';
+    if (els.oppHpBar) {
+      els.oppHpBar.style.width = Math.max(0, Math.min(100, (MATCH.oppHp / MAX_HP) * 100)) + '%';
+      els.oppHpNum.textContent = MATCH.oppHp;
+    }
+    els.hpBar.style.width = Math.max(0, Math.min(100, (S.hp / MAX_HP) * 100)) + '%';
     els.hpBar.classList.toggle('low', S.hp <= 35);
     els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
   }
@@ -195,6 +211,17 @@
     els.pickupToast.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => els.pickupToast.classList.remove('on'), 1300);
+  }
+
+  function dmgFloat(amount, hurt) {
+    const d = document.createElement('div');
+    d.className = 'dmgNum' + (hurt ? ' hurt' : '');
+    d.textContent = (hurt ? '-' : '') + amount;
+    const W = window.innerWidth, H = window.innerHeight;
+    d.style.left = (W / 2 + (Math.random() * 90 - 45)) + 'px';
+    d.style.top = (H / 2 + (Math.random() * 50 - 25)) + 'px';
+    els.dmgLayer.appendChild(d);
+    setTimeout(() => d.remove(), 1000);
   }
 
   /* ---------- الكاميرا ---------- */
@@ -283,6 +310,8 @@
         ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 3l8 14H4z" fill="currentColor"/><rect x="10" y="18" width="4" height="3" fill="currentColor"/></svg>'
         : '<svg width="32" height="32" viewBox="0 0 32 32"><path d="M2 13h21v6h-9l-3 7H7l2-7H2z" fill="currentColor"/><rect x="23" y="11" width="7" height="4" fill="currentColor"/></svg>';
       const lbl = kind === 'health' ? 'صحة' : kind === 'upgrade' ? 'ترقية' : 'سلاح';
+      el.style.left = '0px';
+      el.style.top = '0px';
       el.innerHTML = '<div class="box">' + icon + '</div><div class="lbl">' + lbl + '</div>';
       els.world.appendChild(el);
       S.markers.push({
@@ -297,22 +326,28 @@
     const W = window.innerWidth, H = window.innerHeight;
     const degPerPx = FOV_H / W;
     S.markers.forEach((m) => {
-      if (m.dead) { m.el.style.display = 'none'; m.hot = false; return; }
+      if (m.dead) { if (m.el.style.visibility !== 'hidden') m.el.style.visibility = 'hidden'; m.hot = false; return; }
+      if (m.el.style.visibility === 'hidden') m.el.style.visibility = 'visible';
       const dy = ((m.yaw - S.yaw + 540) % 360) - 180;
-      const x = W / 2 + dy / degPerPx;
+      const dx = dy / degPerPx;
+      const x = W / 2 + dx;
       const y = H / 2 - (m.pitch - S.pitch) * (H / 70);
       const scale = 0.7 + m.dist * 0.6;
-      m.el.style.left = x + 'px';
-      m.el.style.top = y + 'px';
-      m.el.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
-      m.el.style.opacity = Math.abs(dy) > 75 ? '0.22' : '1';
-      m.hot = Math.abs(dy / degPerPx) < 46 && Math.abs(y - H / 2) < 100;
-      m.el.classList.toggle('hot', m.hot);
+      m.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
+      const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 60) / 40));
+      if (m.el.style.opacity !== String(fade.toFixed(2))) m.el.style.opacity = fade.toFixed(2);
+      const hot = Math.abs(dx) < 46 && Math.abs(y - H / 2) < 100;
+      if (hot !== m.hot) { m.hot = hot; m.el.classList.toggle('hot', hot); }
     });
   }
+  let smoothYaw = 0, smoothPitch = 0, loopOn = false;
   function loop() {
-    S.yaw = (sensorYaw + dragYaw + 720) % 360;
-    S.pitch = Math.max(-30, Math.min(30, sensorPitch + dragPitch));
+    const targetYaw = (sensorYaw + dragYaw + 720) % 360;
+    let d = ((targetYaw - smoothYaw + 540) % 360) - 180;
+    smoothYaw = (smoothYaw + d * 0.2 + 360) % 360;
+    smoothPitch += ((sensorPitch + dragPitch) - smoothPitch) * 0.2;
+    S.yaw = smoothYaw;
+    S.pitch = Math.max(-30, Math.min(30, smoothPitch));
     renderMarkers();
     requestAnimationFrame(loop);
   }
@@ -365,8 +400,8 @@
     } else if (m.kind === 'upgrade') {
       upgradeWeapon();
     } else {
-      S.hp = Math.min(120, S.hp + 30);
-      toast('صحة +30');
+      S.hp = Math.min(MAX_HP, S.hp + 40);
+      toast('صحة +40');
       paintHud();
     }
   }
@@ -419,11 +454,19 @@
       S.hits++;
       S.combo = Math.min(S.combo + 1, 9);
       S.bestCombo = Math.max(S.bestCombo, S.combo);
-      S.score += w.gain * S.combo;
+      const dmg = dmgOf(w);
+      dmgFloat(dmg, false);
+      if (MATCH.on && MATCH.state === 'fight') {
+        S.score += dmg;
+        MATCH.oppHp = Math.max(0, MATCH.oppHp - dmg);
+        mpSend({ t: 'dmg', amt: dmg, score: S.score });
+        if (MATCH.oppHp <= 0) roundWon();
+      } else {
+        S.score += dmg * S.combo;
+      }
       hitSound(S.combo);
       popup(w.id === 'bazooka' ? 'انفجار ×' + S.combo : 'إصابة ×' + S.combo, 'hit');
       if (navigator.vibrate) { try { navigator.vibrate([0, 25, 40, 25]); } catch (e) {} }
-      mpSend({ t: 'hit', score: S.score, combo: S.combo });
     } else {
       S.misses++;
       S.combo = 0;
@@ -469,17 +512,17 @@
         S.level = 0;
         paintGun();
         paintHud();
-        els.weaponPanel.hidden = true;
-        toast('معاك ' + w.name);
         mpSend({ t: 'state', weapon: S.weapon, level: S.level });
+        if (MATCH.on && MATCH.state === 'pick') { pickedWeapon(); }
+        else { els.weaponPanel.hidden = true; toast('معاك ' + w.name); }
       });
       els.weaponList.appendChild(b);
     });
   }
-  function openWeapons() {
+  function openWeapons(forced) {
     buildWeaponList();
+    els.closeWeapons.style.display = forced ? 'none' : 'inline-block';
     els.weaponPanel.hidden = false;
-    popup('اختار سلاحك', 'hit');
   }
 
   /* ---------- اللعب مع صاحبك ---------- */
@@ -514,6 +557,7 @@
     conn.on('open', () => {
       mpMsg('متصل ✓', 'ok');
       mpChip('متصل');
+      els.startMatch.hidden = false;
       mpSend({ t: 'hi', name: S.name, weapon: S.weapon });
     });
     conn.on('data', (d) => {
@@ -524,13 +568,24 @@
         mpMsg('متصل بـ ' + MP.oppName, 'ok');
       }
       if (d.t === 'state') mpChip('مع ' + MP.oppName + ' · ' + weaponOf(d.weapon).name);
-      if (d.t === 'hit') {
-        els.oppScore.textContent = d.score | 0;
-        S.hp = Math.max(0, S.hp - 10);
+      if (d.t === 'matchStart') beginMatch(true);
+      if (d.t === 'picked') { MATCH.oppPicked = true; if (MATCH.myPicked && MATCH.state === 'pick') beginFight(); }
+      if (d.t === 'dmg') {
+        S.hp = Math.max(0, S.hp - (d.amt | 0));
+        dmgFloat(d.amt | 0, true);
+        if (typeof d.score === 'number') els.oppScore.textContent = d.score;
         paintHud();
         banner('اتضربت من ' + MP.oppName);
-        if (navigator.vibrate) { try { navigator.vibrate([0, 60, 50, 60]); } catch (e) {} }
+        mpSend({ t: 'hp', hp: S.hp });
+        if (S.hp <= 0) endRound(false);
       }
+      if (d.t === 'dead') { if (MATCH.state === 'fight') endRound(true); }
+      if (d.t === 'hp') {
+        MATCH.oppHp = Math.max(0, d.hp | 0);
+        paintHud();
+        if (MATCH.oppHp <= 0 && MATCH.state === 'fight') endRound(true);
+      }
+      if (d.t === 'hit') { els.oppScore.textContent = d.score | 0; }
     });
     conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); });
     conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
@@ -584,10 +639,80 @@
     });
   }
 
+  /* ---------- الماتش (٤ جولات، أول من يكسب ٣) ---------- */
+  function showBanner(text) {
+    els.roundBanner.hidden = !text;
+    els.roundBanner.textContent = text || '';
+  }
+  function beginMatch(fromRemote) {
+    MATCH.on = true; MATCH.round = 1; MATCH.myWins = 0; MATCH.oppWins = 0;
+    MATCH.oppHp = MAX_HP; S.hp = MAX_HP; S.score = 0;
+    els.oppHpWrap.hidden = false;
+    els.matchEnd.hidden = true; els.roundEnd.hidden = true;
+    els.roomPanel.hidden = true;
+    if (!fromRemote) mpSend({ t: 'matchStart' });
+    startRound(1);
+  }
+  function startRound(n) {
+    if (!MATCH.on) return;
+    MATCH.round = n; MATCH.state = 'pick';
+    MATCH.myPicked = false; MATCH.oppPicked = false;
+    MATCH.oppHp = MAX_HP; S.hp = MAX_HP; S.combo = 0;
+    els.roundEnd.hidden = true;
+    paintHud();
+    openWeapons(true);
+    showBanner('الجولة ' + n + ' — اختار سلاحك');
+  }
+  function pickedWeapon() {
+    MATCH.myPicked = true;
+    mpSend({ t: 'picked', weapon: S.weapon });
+    if (MATCH.oppPicked) beginFight(); else showBanner('مستني صاحبك يختار…');
+  }
+  function beginFight() {
+    MATCH.state = 'fight';
+    els.weaponPanel.hidden = true;
+    showBanner('الجولة ' + MATCH.round);
+    setTimeout(() => { if (MATCH.state === 'fight') showBanner(''); }, 1800);
+  }
+  function endRound(iWon) {
+    if (MATCH.state !== 'fight') return;
+    MATCH.state = 'roundEnd';
+    if (iWon) MATCH.myWins++; else MATCH.oppWins++;
+    els.reTitle.textContent = iWon ? 'كسبت' : 'خسرت';
+    els.reSub.textContent = 'الجولة ' + MATCH.round;
+    els.reScore.textContent = MATCH.myWins + ' - ' + MATCH.oppWins;
+    els.roundEnd.hidden = false;
+    showBanner('');
+    mpSend({ t: 'dead' });
+    const decided = MATCH.myWins >= 3 || MATCH.oppWins >= 3 || MATCH.round >= 4;
+    const secs = Math.round(breakMs / 1000);
+    let left = secs;
+    els.reCountdown.textContent = decided ? '' : ('الجولة الجاية بعد ' + left + ' ثانية');
+    clearInterval(MATCH.cd);
+    MATCH.cd = setInterval(() => {
+      left--;
+      if (left <= 0) { clearInterval(MATCH.cd); return; }
+      els.reCountdown.textContent = 'الجولة الجاية بعد ' + left + ' ثانية';
+    }, 1000);
+    setTimeout(() => {
+      clearInterval(MATCH.cd);
+      els.roundEnd.hidden = true;
+      if (decided) endMatch(); else startRound(MATCH.round + 1);
+    }, breakMs);
+  }
+  function endMatch() {
+    MATCH.state = 'matchEnd';
+    const won = MATCH.myWins > MATCH.oppWins;
+    els.meTitle.textContent = won ? 'كسبت الماتش' : 'خسرت الماتش';
+    els.meScore.textContent = MATCH.myWins + ' - ' + MATCH.oppWins + '  ·  ' + (MP.oppName || 'صاحبك');
+    els.matchEnd.hidden = false;
+    showBanner('');
+  }
+
   /* ---------- الشاشات ---------- */
   function resetGame() {
     S.score = 0; S.hits = 0; S.misses = 0; S.combo = 0; S.bestCombo = 0;
-    S.hp = 100; S.level = 0; S.weapon = 'pistol'; S.reloading = false; S.lastShot = 0;
+    S.hp = MAX_HP; S.level = 0; S.weapon = 'pistol'; S.reloading = false; S.lastShot = 0;
     WEAPONS.forEach((w) => { S.ammo[w.id] = w.ammo; });
     paintGun();
     paintHud();
@@ -597,6 +722,8 @@
     els.startBtn.disabled = true;
     els.startBtn.textContent = 'بيفتح الكاميرا…';
     actx();
+    S.name = (els.nameInput.value || '').trim() || 'لاعب';
+    els.myNameChip.textContent = S.name;
     try {
       await openCamera();
       resetGame();
@@ -604,7 +731,7 @@
       startSensors();
       els.intro.hidden = true;
       els.game.hidden = false;
-      if (!S.looping) { S.looping = true; requestAnimationFrame(loop); }
+      if (!loopOn) { loopOn = true; requestAnimationFrame(loop); }
     } catch (e) {
       els.introErr.textContent = cameraErrorText(e);
       els.introErr.hidden = false;
@@ -627,7 +754,28 @@
   els.closeWeapons.addEventListener('click', () => { els.weaponPanel.hidden = true; });
   els.mpBtn.addEventListener('click', () => { els.roomPanel.hidden = false; });
   els.closeRoom.addEventListener('click', () => { els.roomPanel.hidden = true; });
+  els.settingsBtn.addEventListener('click', () => { els.settingsPanel.hidden = false; });
+  els.closeSettings.addEventListener('click', () => { els.settingsPanel.hidden = true; });
+  function setBreak(secs) {
+    const v = Math.max(1, Math.min(60, parseInt(secs, 10) || 5));
+    breakMs = v * 1000;
+    els.breakInput.value = v;
+    Array.from(els.breakOpts.children).forEach((b) => b.classList.toggle('sel', parseInt(b.dataset.v, 10) === v));
+    try { localStorage.setItem('arshot_break', String(v)); } catch (e) {}
+  }
+  Array.from(els.breakOpts.children).forEach((b) => b.addEventListener('click', () => setBreak(b.dataset.v)));
+  els.breakInput.addEventListener('change', () => setBreak(els.breakInput.value));
+  setBreak(Math.round(breakMs / 1000));
   els.createRoom.addEventListener('click', hostRoom);
+  els.startMatch.addEventListener('click', () => beginMatch(false));
+  els.rematchBtn.addEventListener('click', () => beginMatch(false));
+  els.myNameChip.textContent = S.name;
+  els.meExit.addEventListener('click', () => {
+    els.matchEnd.hidden = true;
+    MATCH.on = false; MATCH.state = 'idle';
+    els.oppHpWrap.hidden = true;
+    showBanner('');
+  });
   els.joinRoom.addEventListener('click', joinRoom);
   els.endBtn.addEventListener('click', () => {
     const total = S.hits + S.misses;
@@ -652,6 +800,6 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
-  window.__arshot = { S, MP, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers,
-    setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; } };
+  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers,
+    setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
