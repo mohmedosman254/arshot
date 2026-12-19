@@ -104,9 +104,25 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   background:radial-gradient(circle at 35% 30%,#ff6b76,var(--red) 62%,#8d0010);
   box-shadow:0 0 30px rgba(255,43,61,.6);color:#fff}
 .btn.shoot:disabled{filter:grayscale(.8);opacity:.55}
-#endBtn{position:absolute;top:calc(78px + env(safe-area-inset-top));left:12px;
-  padding:6px 12px;font-size:12px;border-radius:10px;background:rgba(0,0,0,.55);
-  border:1px solid #2a3338;color:#9fb0b8;text-decoration:none}
+#topBtns{position:absolute;top:calc(80px + env(safe-area-inset-top));left:10px;
+  display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.btn.chip{padding:7px 12px;font-size:12px;border-radius:11px;background:rgba(0,0,0,.62);
+  border:1px solid #2a3338;color:#9fb0b8;text-decoration:none;font-weight:600}
+#mpBtn{color:var(--cyan);border-color:#0c4b55}
+#mpChip{position:absolute;top:calc(80px + env(safe-area-inset-top));right:10px;
+  padding:7px 12px;border-radius:11px;background:rgba(0,0,0,.62);
+  border:1px solid #0c4b55;color:var(--cyan);font-size:12px;font-weight:700}
+#hitBanner{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top));
+  text-align:center;font-size:26px;font-weight:800;color:var(--red);
+  text-shadow:0 0 20px rgba(255,43,61,.85);opacity:0;pointer-events:none}
+#hitBanner.on{animation:pump 1.5s ease-out}
+.panel{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);
+  background:#0b0f11f2;border:1px solid #22303a;border-radius:20px;padding:18px;
+  display:flex;flex-direction:column;gap:10px;align-items:center;z-index:40;
+  box-shadow:0 0 40px rgba(0,0,0,.8)}
+.panel h3{margin:0;font-size:20px;color:var(--neon)}
+.panelNote{margin:0;font-size:13px;color:#9fb0b8;text-align:center;line-height:1.5}
+.btn.wide{width:100%;max-width:320px}
 
 /* ===== النتيجة ===== */
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:360px}
