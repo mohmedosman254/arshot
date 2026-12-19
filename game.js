@@ -796,7 +796,7 @@
     const w = curWeapon();
     const p = Math.min(1, (performance.now() - S.reloadStart) / S.reloadDur);
     if (els.reloadRing) els.reloadRing.style.setProperty('--p', p.toFixed(3));
-    if (els.reloadPct) els.reloadPct.textContent = 'تعبئة ' + Math.round(p * 100) + '%';
+    if (els.reloadPct) els.reloadPct.textContent = 'RELOAD ' + Math.round(p * 100) + '%';
     const shown = Math.max(S.reloadFrom || 0, Math.floor(w.ammo * p));
     if (S.ammo[w.id] !== shown) { S.ammo[w.id] = shown; paintHud(); }
     if (p >= 1) { finishReload(); return; }
@@ -832,7 +832,7 @@
     S.reloadStart = performance.now();
     S.reloadDur = w.reload;
     if (els.reloadRing) { els.reloadRing.style.setProperty('--p', '0'); els.reloadRing.classList.add('on'); }
-    if (els.reloadPct) { els.reloadPct.textContent = 'تعبئة 0%'; els.reloadPct.hidden = false; }
+    if (els.reloadPct) { els.reloadPct.textContent = 'RELOAD 0%'; els.reloadPct.hidden = false; }
     paintHud();
     reloadSound(true);
     if (navigator.vibrate) { try { navigator.vibrate(auto ? [0, 20] : [0, 15, 40, 15]); } catch (e) {} }
