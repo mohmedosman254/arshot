@@ -21,6 +21,7 @@
     reSub: $('#reSub'), reCountdown: $('#reCountdown'),
     world: $('#world'), gunWrap: $('#gunWrap'),
     shootBtn: $('#shootBtn'), captureBtn: $('#captureBtn'), reloadBtn: $('#reloadBtn'),
+    reloadBtnHud: $('#reloadBtnHud'), reloadRing: $('#reloadRing'), reloadPct: $('#reloadPct'), ammoV: $('#ammoV'),
     endBtn: $('#endBtn'), mpBtn: $('#mpBtn'),
     roomPanel: $('#roomPanel'), createRoom: $('#createRoom'), joinRoom: $('#joinRoom'),
     roomBox: $('#roomBox'), roomCode: $('#roomCode'), codeInput: $('#codeInput'),
@@ -37,10 +38,10 @@
   const MAX_HP = 200;
   const HIT_TOLERANCE = 32;      // CIE76 deltaE
   const WEAPONS = [
-    { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 10, reload: 1100, gain: 10 },
-    { id: 'smg',     name: 'رشاش',  rate: 120, ammo: 30, dmg: 6,  reload: 1400, gain: 6  },
-    { id: 'sniper',  name: 'سنيبر', rate: 1250, ammo: 5, dmg: 30, reload: 1700, gain: 30 },
-    { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 40, reload: 1900, gain: 40 },
+    { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 10, reload: 1400, gain: 10 },
+    { id: 'smg',     name: 'رشاش',  rate: 120, ammo: 30, dmg: 6,  reload: 1800, gain: 6  },
+    { id: 'sniper',  name: 'سنيبر', rate: 1250, ammo: 5, dmg: 30, reload: 2200, gain: 30 },
+    { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 40, reload: 2400, gain: 40 },
   ];
 
   const S = {
@@ -183,7 +184,7 @@
   function paintHud() {
     const w = curWeapon();
     els.score.textContent = S.score;
-    els.ammo.textContent = S.reloading ? '…' : S.ammo[w.id];
+    els.ammo.textContent = S.ammo[w.id];
     els.combo.textContent = '×' + Math.max(1, S.combo);
     els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
     els.hpNum.textContent = S.hp;
@@ -194,6 +195,7 @@
     els.hpBar.style.height = Math.max(0, Math.min(100, (S.hp / MAX_HP) * 100)) + '%';
     els.hpBar.classList.toggle('low', S.hp <= 35);
     els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
+    if (els.reloadBtnHud) els.reloadBtnHud.classList.toggle('busy', S.reloading);
     paintAmmo(w);
   }
   function paintAmmo(w) {
@@ -213,6 +215,11 @@
     }
     const low = left > 0 && left <= Math.max(1, Math.ceil(cap * 0.25));
     if (els.lowAmmo) els.lowAmmo.hidden = !(low || (left === 0 && !S.reloading));
+    if (els.ammoV) {
+      els.ammoV.classList.toggle('reloading', !!S.reloading);
+      els.ammoV.classList.toggle('empty', left === 0 && !S.reloading);
+      els.ammoV.classList.toggle('ready', left > 0 && !S.reloading);
+    }
   }
   let matchT0 = 0, matchTimerId = null;
   function startTimer() {
@@ -664,6 +671,7 @@
   function upgradeWeapon() {
     const idx = WEAPONS.findIndex((w) => w.id === S.weapon);
     if (idx < WEAPONS.length - 1) {
+      cancelReload('');
       S.weapon = WEAPONS[idx + 1].id;
       S.ammo[S.weapon] = weaponOf(S.weapon).ammo;
       toast('ترقية! بقت ' + weaponOf(S.weapon).name);
@@ -727,6 +735,7 @@
     S.lastShot = now;
     S.ammo[w.id]--;
     fireFx(w);
+    if (S.ammo[w.id] <= 0) { clearTimeout(reloadAuto); reloadAuto = setTimeout(() => reload(true), 140); }
     if (oppUnderCrosshair()) { hitOpponent(w); return; }
     const marker = S.markers.find((m) => !m.dead && m.hot);
     if (marker) { collect(marker); paintHud(); return; }
@@ -769,17 +778,65 @@
     hitSound(1);
   }
 
-  function reload() {
+  let reloadRaf = 0, reloadAuto = null;
+  function reloadSound(start) {
+    const c = actx(); if (!c) return;
+    const base = start ? 320 : 760;
+    [0, 0.07].forEach((t, i) => {
+      const o = c.createOscillator(); o.type = 'square';
+      o.frequency.setValueAtTime(base * (i ? 0.7 : 1), c.currentTime + t);
+      const g = env(c, start ? 0.22 : 0.3, 0.06);
+      o.connect(g); g.connect(c.destination);
+      o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.08);
+    });
+    if (start) blip(1200, 'triangle', 0.12, 0.05);
+  }
+  function reloadTick() {
+    if (!S.reloading) return;
     const w = curWeapon();
-    if (S.reloading || S.ammo[w.id] >= w.ammo) return;
-    S.reloading = true;
+    const p = Math.min(1, (performance.now() - S.reloadStart) / S.reloadDur);
+    if (els.reloadRing) els.reloadRing.style.setProperty('--p', p.toFixed(3));
+    if (els.reloadPct) els.reloadPct.textContent = 'تعبئة ' + Math.round(p * 100) + '%';
+    const shown = Math.max(S.reloadFrom || 0, Math.floor(w.ammo * p));
+    if (S.ammo[w.id] !== shown) { S.ammo[w.id] = shown; paintHud(); }
+    if (p >= 1) { finishReload(); return; }
+    reloadRaf = requestAnimationFrame(reloadTick);
+  }
+  function finishReload() {
+    const w = curWeapon();
+    cancelAnimationFrame(reloadRaf);
+    S.reloading = false;
+    S.ammo[w.id] = w.ammo;
+    if (els.reloadRing) els.reloadRing.classList.remove('on');
+    if (els.reloadPct) els.reloadPct.hidden = true;
     paintHud();
-    setTimeout(() => {
-      S.ammo[w.id] = w.ammo;
-      S.reloading = false;
-      paintHud();
-      popup('تمت التعبئة', 'hit');
-    }, w.reload);
+    reloadSound(false);
+    popup('جاهز', 'hit');
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+  }
+  function cancelReload(why) {
+    if (!S.reloading) return;
+    cancelAnimationFrame(reloadRaf);
+    S.reloading = false;
+    if (els.reloadRing) els.reloadRing.classList.remove('on');
+    if (els.reloadPct) els.reloadPct.hidden = true;
+    paintHud();
+    if (why) popup(why, 'miss');
+  }
+  function reload(auto) {
+    const w = curWeapon();
+    if (S.reloading) return;
+    if (S.ammo[w.id] >= w.ammo) return;
+    S.reloading = true;
+    S.reloadFrom = S.ammo[w.id] | 0;
+    S.reloadStart = performance.now();
+    S.reloadDur = w.reload;
+    if (els.reloadRing) { els.reloadRing.style.setProperty('--p', '0'); els.reloadRing.classList.add('on'); }
+    if (els.reloadPct) { els.reloadPct.textContent = 'تعبئة 0%'; els.reloadPct.hidden = false; }
+    paintHud();
+    reloadSound(true);
+    if (navigator.vibrate) { try { navigator.vibrate(auto ? [0, 20] : [0, 15, 40, 15]); } catch (e) {} }
+    reloadRaf = requestAnimationFrame(reloadTick);
   }
 
   /* ---------- شاشة اختيار السلاح ---------- */
@@ -865,6 +922,7 @@
       if (d.t === 'dmg') {
         S.hp = Math.max(0, S.hp - (d.amt | 0));
         MATCH.oppDmg += (d.amt | 0);
+        if (S.reloading) cancelReload('التعبئة اتقطعت — اتضربت');
         dmgFloat(d.amt | 0, true);
         if (S.hp <= 0) MATCH.lastKO = true;
         if (typeof d.score === 'number') { els.oppScore.textContent = d.score; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
@@ -1058,7 +1116,8 @@
   window.addEventListener('pointerup', () => { clearInterval(autoFire); autoFire = null; });
   window.addEventListener('pointercancel', () => { clearInterval(autoFire); autoFire = null; });
   els.captureBtn.addEventListener('click', capture);
-  els.reloadBtn.addEventListener('click', reload);
+  els.reloadBtn.addEventListener('click', () => reload(false));
+  if (els.reloadBtnHud) els.reloadBtnHud.addEventListener('click', () => reload(false));
   els.closeWeapons.addEventListener('click', () => { els.weaponPanel.hidden = true; });
   els.mpBtn.addEventListener('click', () => { els.roomPanel.hidden = false; });
   els.closeRoom.addEventListener('click', () => { els.roomPanel.hidden = true; });
@@ -1121,6 +1180,6 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
-  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat,
+  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
