@@ -95,7 +95,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 
 #gun{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));
-  width:min(48vw,200px);transform:translateX(-50%) rotate(-6deg);
+  width:min(50vw,210px);transform:translateX(-50%) rotate(-10deg);
   filter:drop-shadow(0 0 14px rgba(57,255,20,.35))}
 
 #controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));
