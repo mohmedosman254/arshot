@@ -226,3 +226,88 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .oppFig .oppName::after{content:'';display:block;height:0}
 .oppFig.hot .oppBody{filter:drop-shadow(0 0 16px rgba(255,43,61,.95))}
 .oppFig.hot .oppName{color:#fff;border-color:#ff2b3d}
+
+/* ===== HUD جديد على ستايل اللعبة المرجعية ===== */
+#hud{display:none!important}
+#hpWrap{display:none!important}
+#controls,#topBtns{display:none!important}
+#myNameChip{display:none!important}
+
+:root{--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);
+  --safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px)}
+
+#hudTop{position:absolute;top:calc(var(--safeT) + 10px);left:calc(var(--safeL) + 12px);
+  right:calc(var(--safeR) + 56px);display:flex;align-items:center;gap:8px;
+  direction:ltr;pointer-events:none;z-index:6}
+#timerChip{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;letter-spacing:.06em;
+  color:#eaf2f5;background:rgba(0,0,0,.42);border-radius:8px;padding:3px 9px;
+  border:1px solid rgba(255,255,255,.14)}
+#scoreChip{font-size:12px;color:#eaf2f5;background:rgba(0,0,0,.42);border-radius:8px;
+  padding:3px 9px;border:1px solid rgba(255,255,255,.12);display:flex;gap:7px;align-items:center;direction:ltr}
+#scoreChip b{font-size:14px;color:#fff}
+#scoreChip i{font-style:normal;color:#ffd400;font-weight:800;font-size:12px}
+#oppScoreChip{font-size:12px;color:#cfe6ee;background:rgba(0,0,0,.42);border-radius:8px;
+  padding:3px 9px;border:1px solid rgba(255,255,255,.12)}
+#mpChip{position:absolute;top:calc(var(--safeT) + 46px);left:50%;transform:translateX(-50%);
+  font-size:11px;color:#bfe9d0;background:rgba(0,0,0,.5);border:1px solid #39ff1455;
+  border-radius:8px;padding:2px 8px;z-index:6;white-space:nowrap}
+
+/* الصحة شمال: رقم فوق وبار تحته */
+#hpV{position:absolute;left:calc(var(--safeL) + 16px);top:50%;transform:translateY(-50%);
+  width:64px;direction:ltr;text-align:left;z-index:6;pointer-events:none}
+#hpV b{display:block;font-size:22px;font-weight:800;color:#fff;line-height:1;
+  margin:0 0 7px 0;text-shadow:0 2px 10px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
+#hpV .vTrack{display:block;width:6px;height:118px;border-radius:3px;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.18);position:relative;overflow:hidden}
+#hpV .vFill{position:absolute;left:0;bottom:0;width:100%;height:100%;
+  background:linear-gradient(180deg,#d8ff4d,#5cff9a);transition:height .18s ease}
+#hpV .vFill.low{background:linear-gradient(180deg,#ff5a6a,#ff2b3d)}
+
+/* الذخيرة يمين: رقم فوق، شرطات تحته */
+#ammoV{position:absolute;right:calc(var(--safeR) + 14px);top:50%;transform:translateY(-50%);
+  width:74px;direction:ltr;text-align:center;z-index:6;pointer-events:none}
+#ammoV .aNum{font-size:13px;color:#fff;line-height:1;font-variant-numeric:tabular-nums;margin-bottom:6px}
+#ammoV .aNum b{color:#ffd400;font-size:23px;font-weight:800}
+#ammoV .aNum span{color:#e6eef2;font-size:12px}
+#ammoV .aTicks{display:flex;flex-direction:column;align-items:center;gap:2px}
+#ammoV .aTicks i{display:block;width:6px;height:4px;border-radius:1px;background:rgba(255,255,255,.2)}
+#ammoV .aTicks i.on{background:#eaf2f5}
+#ammoV .aTicks i.gold{background:#ffd400}
+#ammoV .aWName{display:inline-block;margin-top:7px;font-size:10px;color:#dfeef4;
+  background:rgba(0,0,0,.45);border-radius:6px;padding:1px 7px;direction:rtl;white-space:nowrap}
+
+/* تحذير الذخيرة */
+#lowAmmo{position:absolute;left:50%;bottom:calc(42% + var(--safeB));transform:translateX(-50%);
+  font-size:12px;letter-spacing:.18em;font-weight:800;color:#fff;direction:ltr;
+  text-shadow:0 0 10px rgba(255,43,61,.9),0 2px 8px rgba(0,0,0,.9);z-index:8;pointer-events:none;
+  animation:lowBlink 1s steps(2,end) infinite}
+@keyframes lowBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+
+/* أزرار AIM/FIRE */
+.roundBtn{position:absolute;border-radius:50%;background:rgba(0,0,0,.18);
+  border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:12px;font-weight:700;
+  letter-spacing:.1em;display:flex;align-items:center;justify-content:center;direction:ltr;
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:7;touch-action:none}
+.roundBtn:active{background:rgba(255,255,255,.22)}
+#aimBtn{left:calc(var(--safeL) + 18px);bottom:calc(var(--safeB) + 26px);width:74px;height:74px;font-size:11px}
+#shootBtn{right:calc(var(--safeR) + 14px);bottom:calc(var(--safeB) + 18px);width:88px;height:88px;font-size:13px;
+  border-color:rgba(255,255,255,.72)}
+#shootBtn:disabled{opacity:.4}
+#aimBtn.on{background:rgba(255,212,0,.28);border-color:#ffd400;color:#fff}
+
+/* زر القائمة */
+.menuBtn{position:absolute;top:calc(var(--safeT) + 8px);right:calc(var(--safeR) + 12px);
+  width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.42);
+  border:1px solid rgba(255,255,255,.16);color:#eaf2f5;font-size:16px;line-height:1;z-index:9}
+#gameMenu{z-index:12}
+
+/* السلاح أرفع شوية فوق زر FIRE */
+#gunWrap{right:calc(var(--safeR) + 6px);bottom:calc(var(--safeB) + 88px);width:min(56vw,232px)}
+
+/* زووم AIM */
+#video{transform:scale(var(--zoom,1));transition:transform .16s ease;transform-origin:50% 50%}
+#game.aiming{--zoom:1.8}
+#game.aiming #crosshair i{opacity:.55}
+
+/* شريط صحة الخصم فوق */
+#oppHpWrap{top:calc(var(--safeT) + 80px)!important}
