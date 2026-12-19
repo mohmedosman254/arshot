@@ -45,7 +45,7 @@
   ];
 
   const S = {
-    hp: MAX_HP, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0,
+    hp: MAX_HP, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0, dmgLog: [],
     target: null, stream: null, reloading: false, name: 'لاعب',
     weapon: 'pistol', level: 0, ammo: {}, lastShot: 0, cooldown: false,
     markers: [], yaw: 0, pitch: 0, haveSensor: false,
@@ -275,8 +275,11 @@
       px = S.opp.sx + (Math.random() * 76 - 38);
       py = Math.max(H * 0.10, S.opp.sy - 250 * sc - 58 - Math.random() * 20);
     }
+    px = Math.max(46, Math.min(W - 46, px));
+    py = Math.max(96, Math.min(H - 160, py));
     d.style.left = px + 'px';
     d.style.top = py + 'px';
+    if (S.dmgLog) { S.dmgLog.push({ t: Math.round(performance.now()), amt: amount, hurt: !!hurt, x: Math.round(px), y: Math.round(py) }); if (S.dmgLog.length > 40) S.dmgLog.shift(); }
     els.dmgLayer.appendChild(d);
     setTimeout(() => d.remove(), 1000);
   }
@@ -739,7 +742,17 @@
     if (oppUnderCrosshair()) { hitOpponent(w); return; }
     const marker = S.markers.find((m) => !m.dead && m.hot);
     if (marker) { collect(marker); paintHud(); return; }
-    if (!S.target) { wallPuff(); popup('سجّل لون الهدف الأول', 'miss'); paintHud(); return; }
+    if (!S.target) {
+      const cc = centerColor();
+      if (cc) {
+        S.target = cc;
+        toast('سجّلت اللون اللي في نص الشاشة — اضرب تاني');
+        blip(900, 'triangle', 0.2, 0.08);
+        paintHud();
+        return;
+      }
+      wallPuff(); popup('سجّل لون الهدف الأول', 'miss'); paintHud(); return;
+    }
     const c = centerColor();
     if (!c) { popup('مش شايف الكاميرا', 'miss'); paintHud(); return; }
     if (deltaE(c, S.target) <= HIT_TOLERANCE) {
@@ -747,7 +760,11 @@
       S.combo = Math.min(S.combo + 1, 9);
       S.bestCombo = Math.max(S.bestCombo, S.combo);
       const dmg = dmgOf(w);
-      dmgFloat(dmg, false, true);
+      const oppUp = S.opp && S.opp.live;
+      dmgFloat(dmg, false, !!oppUp);
+      showHitMark(false);
+      impactSpark(oppUp ? S.opp.sx : window.innerWidth / 2, oppUp ? S.opp.sy - 150 * (S.opp.sscale || 1) : window.innerHeight / 2, 'hit');
+      blip(1180, 'square', 0.22, 0.06);
       if (MATCH.on && MATCH.state === 'fight') {
         MATCH.myDmg += dmg;
         S.score += dmg;
