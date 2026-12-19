@@ -94,6 +94,40 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .btn.small{padding:10px 14px;font-size:14px}
 .btn.link{background:none;color:#7b8a92;font-size:13px;text-decoration:underline}
 .room{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0}
+  --neon:#39ff14;
+  --cyan:#00e5ff;
+  --red:#ff2b3d;
+  --yellow:#ffd400;
+  --ink:#000;
+  --panel:rgba(10,12,14,.72);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;
+  font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+body{overflow:hidden}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 20px
+  calc(18px + env(safe-area-inset-bottom));background:#000;overflow-y:auto;z-index:30}
+h1{margin:0;font-size:44px;letter-spacing:2px;color:var(--neon);
+  text-shadow:0 0 18px rgba(57,255,20,.55)}
+h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
+.sub{margin:0;color:#b9c3c8;font-size:15px;text-align:center}
+.lbl{align-self:stretch;max-width:360px;font-size:13px;color:#8fa0a8}
+.inp{width:100%;max-width:360px;padding:14px 16px;font-size:18px;border-radius:14px;
+  border:2px solid #2a3338;background:#0b0f11;color:#fff;text-align:center;font-family:inherit}
+.inp:focus{outline:none;border-color:var(--neon)}
+.inp.code{letter-spacing:8px;text-transform:uppercase;font-size:22px;max-width:170px}
+.joinRow{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;max-width:360px}
+.btn{font-family:inherit;font-size:17px;font-weight:700;border-radius:16px;border:0;
+  padding:14px 22px;color:#fff;background:#1b2226;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--neon);color:#04160a;box-shadow:0 0 26px rgba(57,255,20,.45)}
+.btn.ghost{background:transparent;border:2px solid var(--cyan);color:var(--cyan)}
+.btn.big{width:100%;max-width:360px;padding:18px;font-size:20px;margin-top:6px}
+.btn.small{padding:10px 14px;font-size:14px}
+.btn.link{background:none;color:#7b8a92;font-size:13px;text-decoration:underline}
+.room{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0}
 .roomLbl{font-size:12px;color:#8fa0a8}
 .roomCode{font-size:46px;font-weight:800;letter-spacing:12px;color:var(--yellow);
   text-shadow:0 0 20px rgba(255,212,0,.5);direction:ltr}
