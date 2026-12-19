@@ -13,7 +13,9 @@
 <section id="intro" class="screen">
   <h1>AR شوت</h1>
   <p class="sub">سجّل لون أي حاجة قدامك، وصوّب عليها واضرب</p>
+  <input id="nameInput" class="inp" type="text" maxlength="12" placeholder="اسمك" autocomplete="off">
   <button id="startBtn" class="btn primary big">شغّل الكاميرا والعب</button>
+  <button id="settingsBtn" class="btn link">الإعدادات</button>
   <p id="introErr" class="err" hidden></p>
   <p class="tiny">كل حاجة على تليفونك. مفيش تسجيل ومفيش رفع صور.</p>
 </section>
@@ -35,6 +37,8 @@
   <div id="hpWrap"><div id="hpBar"></div><span id="hpNum">200</span></div>
   <div id="oppHpWrap" hidden><div id="oppHpBar"></div><span id="oppHpNum">200</span><span class="oppLbl">صاحبك</span></div>
   <div id="roundBanner" hidden></div>
+  <div id="myNameChip">لاعب</div>
+  <div id="dmgLayer"></div>
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="popup"></div>
   <div id="hitBanner"></div>
@@ -73,9 +77,13 @@
   </div>
 
   <div id="roundEnd" class="panel" hidden>
-    <h3 id="reTitle">كسبت الجولة</h3>
+    <h3 id="reTitle" class="bigTitle">كسبت</h3>
+    <p id="reSub" class="panelNote">الجولة ١</p>
     <p id="reScore" class="panelNote">0 - 0</p>
+    <p id="reCountdown" class="panelNote"></p>
   </div>
+
+
 
   <div id="matchEnd" class="panel" hidden>
     <h3 id="meTitle">كسبت الماتش</h3>
@@ -104,6 +112,18 @@
   <button id="homeBtn" class="btn ghost">الرئيسية</button>
 </section>
 
+  <div id="settingsPanel" class="panel" hidden>
+    <h3>الإعدادات</h3>
+    <p class="panelNote">وقفة بين الجولات (ثواني)</p>
+    <div id="breakOpts" class="breakOpts">
+      <button class="btn chip brk" data-v="3">٣</button>
+      <button class="btn chip brk sel" data-v="5">٥</button>
+      <button class="btn chip brk" data-v="10">١٠</button>
+      <button class="btn chip brk" data-v="15">١٥</button>
+    </div>
+    <input id="breakInput" class="inp code" type="number" min="1" max="60" step="1" value="5">
+    <button id="closeSettings" class="btn link">إغلاق</button>
+  </div>
 <canvas id="sample" width="8" height="8" hidden></canvas>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="game.js"></script>
