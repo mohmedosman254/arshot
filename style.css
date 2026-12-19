@@ -115,7 +115,8 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #hitBanner{position:absolute;left:0;right:0;top:calc(230px + env(safe-area-inset-top));
   padding:0 16px;text-align:center;font-size:21px;font-weight:800;color:var(--red);
   line-height:1.35;text-shadow:0 0 20px rgba(255,43,61,.85);opacity:0;pointer-events:none}
-#hitBanner.on{animation:pump 1.5s ease-out}
+@keyframes bannerFade{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+#hitBanner.on{animation:bannerFade 1.6s ease-out}
 .panel{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);
   background:#0b0f11f2;border:1px solid #22303a;border-radius:20px;padding:18px;
   display:flex;flex-direction:column;gap:10px;align-items:center;z-index:40;
