@@ -42,6 +42,8 @@
   <div id="dmgLayer"></div>
   <div id="nameplate" hidden><span id="npName"></span></div>
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+  <div id="hitMark" class="hitMark"><i></i><i></i><i></i><i></i></div>
+  <div id="fxLayer"></div>
   <div id="popup"></div>
   <div id="hitBanner"></div>
   <div id="mpChip" hidden></div>
@@ -99,11 +101,24 @@
 
 
 
-  <div id="matchEnd" class="panel" hidden>
-    <h3 id="meTitle">كسبت الماتش</h3>
-    <p id="meScore" class="panelNote">0 - 0</p>
+  <div id="matchEnd" class="panel meScreen" hidden>
+    <div id="meTitle" class="meTitle win">VICTORY</div>
+    <p id="meSub" class="meSub">كسبت الماتش</p>
+    <div class="meBoard">
+      <div class="meSide">
+        <span class="meName" id="meNameL">أنا</span>
+        <b class="meWins" id="meWinsL">0</b>
+        <span class="meKills" id="meKillsL">KILLS 0</span>
+      </div>
+      <div class="meDash">-</div>
+      <div class="meSide">
+        <span class="meName" id="meNameR">صاحبك</span>
+        <b class="meWins" id="meWinsR">0</b>
+        <span class="meKills" id="meKillsR">KILLS 0</span>
+      </div>
+    </div>
     <button id="rematchBtn" class="btn primary wide">ماتش جديد</button>
-    <button id="meExit" class="btn link">خروج</button>
+    <button id="meExit" class="btn link">LEAVE MATCH</button>
   </div>
 
   <div id="weaponPanel" class="panel" hidden>
