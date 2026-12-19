@@ -249,6 +249,13 @@
     }
     throw lastErr || new Error('unknown');
   }
+  function closeCamera() {
+    try { if (S.stream) S.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+    S.stream = null;
+    try { els.video.pause(); } catch (e) {}
+    try { els.video.srcObject = null; } catch (e) {}
+  }
+
   function cameraErrorText(e) {
     const n = e && e.name ? e.name : '';
     if (e && e.message === 'insecure')
@@ -939,6 +946,7 @@
     els.rScore.textContent = S.score;
     els.game.hidden = true;
     els.result.hidden = false;
+    closeCamera();
   });
   els.againBtn.addEventListener('click', () => {
     resetGame();
@@ -949,7 +957,9 @@
   els.homeBtn.addEventListener('click', () => {
     els.result.hidden = true;
     els.intro.hidden = false;
+    closeCamera();
   });
+  window.addEventListener('pagehide', closeCamera);
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
