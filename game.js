@@ -165,7 +165,7 @@
     els.combo.textContent = '×' + Math.max(1, S.combo);
     els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
     els.hpNum.textContent = S.hp;
-    els.hpBar.style.width = Math.max(0, Math.min(100, S.hp)) + '%';
+    els.hpBar.style.width = Math.max(0, Math.min(100, (S.hp / 120) * 100)) + '%';
     els.hpBar.classList.toggle('low', S.hp <= 35);
     els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
   }
@@ -365,7 +365,7 @@
     } else if (m.kind === 'upgrade') {
       upgradeWeapon();
     } else {
-      S.hp = Math.min(100, S.hp + 30);
+      S.hp = Math.min(120, S.hp + 30);
       toast('صحة +30');
       paintHud();
     }
