@@ -331,8 +331,21 @@
       '<g transform="rotate(13 170 150)">' + armAndHand() + weaponBody(id) + grip +
       '</g></svg>';
   }
+  const GUN_IMG = {
+    pistol: 'ar-pistol.webp',
+    smg: 'ar-smg.webp',
+    sniper: 'ar-sniper.webp',
+  };
+
   function paintGun() {
-    els.gunWrap.innerHTML = gunSvg(S.weapon);
+    const src = GUN_IMG[S.weapon];
+    if (src) {
+      els.gunWrap.innerHTML = '<img class="gunImg" src="' + src + '" alt="">';
+      els.gunWrap.classList.remove('svgGun');
+    } else {
+      els.gunWrap.innerHTML = gunSvg(S.weapon);
+      els.gunWrap.classList.add('svgGun');
+    }
   }
 
   /* ---------- عناصر العالم ---------- */
@@ -363,6 +376,42 @@
         dist: 0.55 + ((i * 7) % 5) / 12,
       });
     });
+    makeOppFigure();
+  }
+  function makeOppFigure() {
+    const el = document.createElement('div');
+    el.className = 'oppFig';
+    el.style.left = '0px';
+    el.style.top = '0px';
+    el.style.visibility = 'hidden';
+    el.innerHTML = '<div class="oppName" id="oppFigName"></div>' +
+      '<svg class="oppBody" viewBox="0 0 120 240" aria-hidden="true">' +
+      '<ellipse cx="60" cy="228" rx="42" ry="9" fill="rgba(0,0,0,.45)"/>' +
+      '<circle cx="60" cy="34" r="21" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+      '<path d="M60 57 q26 0 30 26 l6 46 q-8 8 -18 8 h-36 q-10 0 -18 -8 l6 -46 q4 -26 30 -26z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+      '<path d="M28 84 q-12 20 -10 46 l10 4 8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+      '<path d="M92 84 q12 20 10 46 l-10 4 -8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+      '<path d="M46 137 l-6 78 14 2 8 -56 8 56 14 -2 -6 -78z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+      '<path d="M60 70 l0 60" stroke="#ff2b3d" stroke-width="2" opacity=".5"/>' +
+      '</svg>';
+    els.world.appendChild(el);
+    S.opp = { el, name: el.querySelector('.oppName'), yaw: 90, pitch: 0, live: false, hot: false };
+    if (MP.conn && MP.conn.open) setOppLive(true);
+  }
+  function setOppLive(on) {
+    if (!S.opp) return;
+    S.opp.live = !!on;
+    if (on) S.opp.yaw = MP.host ? 90 : 270;
+    S.opp.el.style.visibility = on ? 'visible' : 'hidden';
+    if (on) S.opp.name.textContent = MP.oppName;
+  }
+  function oppUnderCrosshair() {
+    if (!S.opp || !S.opp.live || S.opp.el.style.visibility === 'hidden') return false;
+    const r = S.opp.el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    return cx >= r.left + r.width * 0.12 && cx <= r.right - r.width * 0.12 &&
+      cy >= r.top + r.height * 0.05 && cy <= r.bottom - r.height * 0.02;
   }
   function renderMarkers() {
     const W = window.innerWidth, H = window.innerHeight;
@@ -381,6 +430,23 @@
       const hot = Math.abs(dx) < 46 && Math.abs(y - H / 2) < 100;
       if (hot !== m.hot) { m.hot = hot; m.el.classList.toggle('hot', hot); }
     });
+    if (S.opp) {
+      const o = S.opp;
+      if (!o.live) { if (o.el.style.visibility !== 'hidden') o.el.style.visibility = 'hidden'; }
+      else {
+        if (o.el.style.visibility === 'hidden') o.el.style.visibility = 'visible';
+        const dy = ((o.yaw - S.yaw + 540) % 360) - 180;
+        const dx = dy / degPerPx;
+        const x = W / 2 + dx;
+        const y = H / 2 - (o.pitch - S.pitch) * (H / 70) + H * 0.12;
+        const scale = 0.62 + (1 - Math.min(1, Math.abs(dy) / 120)) * 0.18;
+        o.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + scale.toFixed(2) + ')';
+        const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 55) / 35));
+        if (o.el.style.opacity !== String(fade.toFixed(2))) o.el.style.opacity = fade.toFixed(2);
+        const hot = Math.abs(dx) < 60 && Math.abs(y - H / 2) < 190;
+        if (hot !== o.hot) { o.hot = hot; o.el.classList.toggle('hot', hot); }
+      }
+    }
   }
   let smoothYaw = 0, smoothPitch = 0, loopOn = false;
   function loop() {
@@ -474,8 +540,32 @@
     els.game.classList.remove('shake');
     void els.game.offsetWidth;
     els.game.classList.add('shake');
+    els.gunWrap.classList.remove('kick');
+    void els.gunWrap.offsetWidth;
+    els.gunWrap.classList.add('kick');
     setTimeout(() => els.game.classList.remove('shake'), 260);
     if (navigator.vibrate) { try { navigator.vibrate(w.id === 'bazooka' ? 45 : 22); } catch (e) {} }
+  }
+
+  function hitOpponent(w) {
+    S.hits++;
+    S.combo = Math.min(S.combo + 1, 9);
+    S.bestCombo = Math.max(S.bestCombo, S.combo);
+    const dmg = dmgOf(w);
+    dmgFloat(dmg, false);
+    if (MATCH.on && MATCH.state === 'fight') {
+      S.score += dmg;
+      MATCH.oppHp = Math.max(0, MATCH.oppHp - dmg);
+      mpSend({ t: 'dmg', amt: dmg, score: S.score });
+      if (MATCH.oppHp <= 0) roundWon();
+    } else {
+      S.score += dmg * S.combo;
+      mpSend({ t: 'hit', score: S.score });
+    }
+    hitSound(S.combo);
+    popup('إصابة ×' + S.combo, 'hit');
+    if (navigator.vibrate) { try { navigator.vibrate([0, 25, 40, 25]); } catch (e) {} }
+    paintHud();
   }
 
   function fire() {
@@ -487,6 +577,7 @@
     S.lastShot = now;
     S.ammo[w.id]--;
     fireFx(w);
+    if (oppUnderCrosshair()) { hitOpponent(w); return; }
     const marker = S.markers.find((m) => !m.dead && m.hot);
     if (marker) { collect(marker); paintHud(); return; }
     if (!S.target) { popup('سجّل لون الهدف الأول', 'miss'); paintHud(); return; }
@@ -600,8 +691,8 @@
     conn.on('open', () => {
       mpMsg('متصل ✓', 'ok');
       mpChip('متصل');
-      els.nameplate.hidden = false;
-      els.npName.textContent = MP.oppName;
+      els.nameplate.hidden = true;
+      setOppLive(true);
       els.startMatch.hidden = false;
       mpSend({ t: 'hi', name: S.name, weapon: S.weapon });
     });
@@ -610,8 +701,9 @@
       if (d.t === 'hi') {
         MP.oppName = d.name || 'صاحبك';
         mpChip('مع ' + MP.oppName);
-        els.npName.textContent = MP.oppName;
-        els.nameplate.hidden = false;
+        els.nameplate.hidden = true;
+        if (S.opp) S.opp.name.textContent = MP.oppName;
+        setOppLive(true);
         mpMsg('متصل بـ ' + MP.oppName, 'ok');
       }
       if (d.t === 'state') mpChip('مع ' + MP.oppName + ' · ' + weaponOf(d.weapon).name);
@@ -634,7 +726,7 @@
       }
       if (d.t === 'hit') { els.oppScore.textContent = d.score | 0; }
     });
-    conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); els.nameplate.hidden = true; });
+    conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); els.nameplate.hidden = true; setOppLive(false); });
     conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
   }
   function peerLibReady() {
@@ -647,6 +739,7 @@
     mpReset();
     els.roomBox.hidden = true;
     mpMsg('بجهّز الروم…');
+    MP.host = true;
     const code = newCode();
     const p = new Peer('arshot-' + code, { debug: 0 });
     MP.peer = p;
@@ -671,6 +764,7 @@
     if (code.length !== 4) { mpMsg('الكود ٤ حروف.', 'bad'); return; }
     mpReset();
     mpMsg('بدور على الروم…');
+    MP.host = false;
     const p = new Peer({ debug: 0 });
     MP.peer = p;
     p.on('open', () => {
