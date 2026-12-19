@@ -5,11 +5,12 @@
     intro: $('#intro'), game: $('#game'), result: $('#result'),
     video: $('#video'), redflash: $('#redflash'), muzzle: $('#muzzle'),
     score: $('#score'), ammo: $('#ammo'), combo: $('#combo'), swatch: $('#swatch'),
-    popup: $('#popup'), shootBtn: $('#shootBtn'), captureBtn: $('#captureBtn'),
-    reloadBtn: $('#reloadBtn'), endBtn: $('#endBtn'),
-    nameInput: $('#nameInput'), codeInput: $('#codeInput'),
-    createRoom: $('#createRoom'), joinRoom: $('#joinRoom'),
-    roomBox: $('#roomBox'), roomCode: $('#roomCode'), roomMsg: $('#roomMsg'),
+    oppScore: $('#oppScore'), popup: $('#popup'), hitBanner: $('#hitBanner'), mpChip: $('#mpChip'),
+    shootBtn: $('#shootBtn'), captureBtn: $('#captureBtn'), reloadBtn: $('#reloadBtn'),
+    endBtn: $('#endBtn'), mpBtn: $('#mpBtn'),
+    roomPanel: $('#roomPanel'), createRoom: $('#createRoom'), joinRoom: $('#joinRoom'),
+    roomBox: $('#roomBox'), roomCode: $('#roomCode'), codeInput: $('#codeInput'),
+    mpMsg: $('#mpMsg'), closeRoom: $('#closeRoom'),
     startBtn: $('#startBtn'), introErr: $('#introErr'),
     rHits: $('#rHits'), rMiss: $('#rMiss'), rAcc: $('#rAcc'), rBest: $('#rBest'), rScore: $('#rScore'),
     againBtn: $('#againBtn'), homeBtn: $('#homeBtn'),
@@ -19,8 +20,7 @@
   const HIT_TOLERANCE = 32; // CIE76 deltaE
   const S = {
     ammo: MAX_AMMO, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0,
-    target: null, stream: null, busy: false, reloading: false,
-    name: 'لاعب', room: null,
+    target: null, stream: null, busy: false, reloading: false, name: 'لاعب',
   };
 
   /* ---------- صوت ---------- */
@@ -70,8 +70,9 @@
     [0, 0.09].forEach((t, i) => {
       const o = c.createOscillator(); o.type = 'triangle';
       o.frequency.setValueAtTime(base * (i ? 1.5 : 1), c.currentTime + t);
-      const g = env(c, 0.35, 0.16);
-      g.gain.setValueAtTime(0.35, c.currentTime + t);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, c.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.35, c.currentTime + t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + t + 0.18);
       o.connect(g); g.connect(c.destination);
       o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.2);
@@ -105,7 +106,7 @@
   }
   const css = (c) => 'rgb(' + c.map((n) => Math.round(n)).join(',') + ')';
 
-  /* ---------- سحب اللون من الكاميرا ---------- */
+  /* ---------- سحب اللون ---------- */
   const samp = $('#sample');
   const sctx = samp.getContext('2d', { willReadFrequently: true });
   function sampleAt(cx, cy, patchPx) {
@@ -125,9 +126,7 @@
       let r = 0, g = 0, b = 0, n = 0;
       for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
       return [r / n, g / n, b / n];
-    } catch (e) {
-      return null;
-    }
+    } catch (e) { return null; }
   }
   const centerColor = () => sampleAt(window.innerWidth / 2, window.innerHeight / 2, 30);
 
@@ -146,6 +145,15 @@
     els.popup.className = kind;
     clearTimeout(popupTimer);
     popupTimer = setTimeout(() => { els.popup.className = ''; }, 600);
+  }
+  let bannerTimer = null;
+  function banner(text) {
+    els.hitBanner.textContent = text;
+    els.hitBanner.classList.remove('on');
+    void els.hitBanner.offsetWidth;
+    els.hitBanner.classList.add('on');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => els.hitBanner.classList.remove('on'), 1600);
   }
 
   /* ---------- الكاميرا ---------- */
@@ -180,11 +188,11 @@
     if (e && e.message === 'unsupported')
       return 'المتصفح ده مش بيدعم الكاميرا من الصفحة. جرّب تفتح اللينك في كروم.';
     if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
-      return 'المتصفح رفض إذن الكاميرا. دوس على أيقونة القفل (أو الأيقونة اللي جنب اللينك) → أذونات → الكاميرا → سماح، وبعدين اعمل تحديث للصفحة.';
+      return 'المتصفح رفض إذن الكاميرا. دوس على أيقونة القفل اللي جنب اللينك → أذونات → الكاميرا → سماح، وبعدين اعمل تحديث للصفحة.';
     if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError')
       return 'مفيش كاميرا متاحة على الجهاز، أو الكاميرا الخلفية مش موجودة.';
     if (n === 'NotReadableError' || n === 'TrackStartError')
-      return 'الكاميرا مشغولة بتطبيق تاني. اقفل أي تطبيق بيستخدم الكاميرا (زي واتساب أو الكاميرا) وجرّب تاني.';
+      return 'الكاميرا مشغولة بتطبيق تاني. اقفل أي تطبيق بيستخدم الكاميرا وجرّب تاني.';
     return 'حصلت مشكلة في فتح الكاميرا: ' + (n || 'خطأ غير معروف') + '. جرّب تعمل تحديث للصفحة.';
   }
 
@@ -221,6 +229,7 @@
       hitSound(S.combo);
       popup('إصابة ×' + S.combo, 'hit');
       if (navigator.vibrate) { try { navigator.vibrate([0, 25, 40, 25]); } catch (e) {} }
+      mpSend({ t: 'hit', score: S.score, combo: S.combo });
     } else {
       S.misses++; S.combo = 0;
       missSound();
@@ -251,31 +260,104 @@
     }, 1100);
   }
 
-  /* ---------- الروم ---------- */
-  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  /* ---------- اللعب مع صاحبك (PeerJS) ---------- */
+  const MP = { peer: null, conn: null, code: null, oppName: 'لاعب' };
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  function mpMsg(text, kind) {
+    els.mpMsg.textContent = text;
+    els.mpMsg.className = 'msg small' + (kind ? ' ' + kind : '');
+  }
+  function mpChip(text) {
+    if (!text) { els.mpChip.hidden = true; els.oppScore.textContent = '—'; return; }
+    els.mpChip.hidden = false;
+    els.mpChip.textContent = text;
+  }
   function newCode() {
     let s = '';
-    for (let i = 0; i < 4; i++) s += LETTERS[Math.floor(Math.random() * LETTERS.length)];
+    for (let i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
     return s;
   }
-  function say(text, kind) {
-    els.roomMsg.textContent = text;
-    els.roomMsg.className = 'msg small' + (kind ? ' ' + kind : '');
+  function mpSend(obj) {
+    if (MP.conn && MP.conn.open) { try { MP.conn.send(obj); } catch (e) {} }
   }
-  els.createRoom.addEventListener('click', () => {
-    S.room = newCode();
-    els.roomCode.textContent = S.room;
-    els.roomBox.hidden = false;
-    els.codeInput.value = S.room;
-    say('الروم اتعمل. ابعت الكود لصاحبك. (التزامن بين لاعبين لسه مش شغال في النسخة دي)', 'ok');
-  });
-  els.joinRoom.addEventListener('click', () => {
+  function mpReset() {
+    try { if (MP.conn) MP.conn.close(); } catch (e) {}
+    try { if (MP.peer) MP.peer.destroy(); } catch (e) {}
+    MP.conn = null; MP.peer = null; MP.code = null;
+    mpChip('');
+  }
+  function bindConn(conn) {
+    MP.conn = conn;
+    conn.on('open', () => {
+      mpMsg('متصل ✓', 'ok');
+      mpChip('متصل');
+      mpSend({ t: 'hi', name: S.name });
+    });
+    conn.on('data', (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (d.t === 'hi') {
+        MP.oppName = d.name || 'صاحبك';
+        mpChip('مع ' + MP.oppName);
+        mpMsg('متصل بـ ' + MP.oppName, 'ok');
+      }
+      if (d.t === 'hit') {
+        els.oppScore.textContent = d.score | 0;
+        banner('اتضربت من ' + MP.oppName);
+        if (navigator.vibrate) { try { navigator.vibrate([0, 60, 50, 60]); } catch (e) {} }
+      }
+    });
+    conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); });
+    conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
+  }
+  function peerLibReady() {
+    if (typeof Peer !== 'undefined') return true;
+    mpMsg('مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.', 'bad');
+    return false;
+  }
+  function hostRoom() {
+    if (!peerLibReady()) return;
+    mpReset();
+    els.roomBox.hidden = true;
+    mpMsg('بجهّز الروم…');
+    const code = newCode();
+    const p = new Peer('arshot-' + code, { debug: 0 });
+    MP.peer = p;
+    p.on('open', () => {
+      MP.code = code;
+      els.roomCode.textContent = code;
+      els.roomBox.hidden = false;
+      mpMsg('الكود جاهز — ابعتوه لصاحبك', 'ok');
+    });
+    p.on('connection', (c) => bindConn(c));
+    p.on('error', (e) => {
+      if (e.type === 'unavailable-id') { mpMsg('الكود محجوز، بجرّب كود تاني…'); setTimeout(hostRoom, 500); }
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
+        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
+      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+    });
+  }
+  function joinRoom() {
+    if (!peerLibReady()) return;
     const code = (els.codeInput.value || '').toUpperCase().replace(/[^A-Z]/g, '');
     els.codeInput.value = code;
-    if (code.length !== 4) { say('الكود ٤ حروف.', 'bad'); return; }
-    S.room = code;
-    say('دخلت روم ' + code + '. (التزامن بين لاعبين لسه مش شغال في النسخة دي)', 'ok');
-  });
+    if (code.length !== 4) { mpMsg('الكود ٤ حروف.', 'bad'); return; }
+    mpReset();
+    mpMsg('بدور على الروم…');
+    const p = new Peer({ debug: 0 });
+    MP.peer = p;
+    p.on('open', () => {
+      const c = p.connect('arshot-' + code, { reliable: true });
+      bindConn(c);
+      c.on('error', () => mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad'));
+    });
+    p.on('error', (e) => {
+      if (e.type === 'peer-unavailable') mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad');
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
+        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
+      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+    });
+  }
 
   /* ---------- الشاشات ---------- */
   function resetGame() {
@@ -287,7 +369,6 @@
     els.introErr.hidden = true;
     els.startBtn.disabled = true;
     els.startBtn.textContent = 'بيفتح الكاميرا…';
-    S.name = (els.nameInput.value || '').trim() || 'لاعب';
     actx();
     try {
       await openCamera();
@@ -299,12 +380,16 @@
       els.introErr.hidden = false;
     } finally {
       els.startBtn.disabled = false;
-      els.startBtn.textContent = 'شغّل الكاميرا';
+      els.startBtn.textContent = 'شغّل الكاميرا والعب';
     }
   });
   els.shootBtn.addEventListener('click', shoot);
   els.captureBtn.addEventListener('click', capture);
   els.reloadBtn.addEventListener('click', reload);
+  els.mpBtn.addEventListener('click', () => { els.roomPanel.hidden = false; });
+  els.closeRoom.addEventListener('click', () => { els.roomPanel.hidden = true; });
+  els.createRoom.addEventListener('click', hostRoom);
+  els.joinRoom.addEventListener('click', joinRoom);
   els.endBtn.addEventListener('click', () => {
     const total = S.hits + S.misses;
     els.rHits.textContent = S.hits;
@@ -327,5 +412,5 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); shoot(); }
   });
-  window.__arshot = { S, shoot, capture, sampleAt, deltaE };
+  window.__arshot = { S, MP, shoot, capture, sampleAt, deltaE, hostRoom, joinRoom };
 })();
