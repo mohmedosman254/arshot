@@ -1390,7 +1390,18 @@
     if (p && p.conn && p.conn.open) { try { p.conn.send(obj); } catch (e) {} }
   }
   function arenaBroadcast(obj, except) {
-    arenaIds().forEach((id) => { if (id !== except) arenaSend(id, obj); });
+    if (MP.host) { arenaIds().forEach((id) => { if (id !== except) arenaSend(id, obj); }); }
+    else if (MP.hostId) { arenaSend(MP.hostId, Object.assign({}, obj, { bc: 1 })); }
+  }
+  function arenaRouteTo(to, obj) {
+    if (!to) { arenaBroadcast(obj); return; }
+    if (to === MP.myId) { arenaHandleLocal(obj); return; }
+    if (MP.host) { arenaSend(to, obj); return; }
+    if (MP.hostId) arenaSend(MP.hostId, Object.assign({}, obj, { to: to }));
+  }
+  function arenaHandleLocal(obj) {
+    if (!obj) return;
+    if (obj.t === 'dmg') arenaApplyDamage(obj.amt | 0);
   }
   function arenaBoard() {
     let el = document.getElementById('arenaBoard');
@@ -1464,7 +1475,7 @@
     if (f) { impactSpark(f.sx, f.sy - 150 * (f.sscale || 1), 'hit'); f.el.classList.add('hitflash'); setTimeout(() => f.el.classList.remove('hitflash'), 200); }
     blip(1180, 'square', 0.22, 0.06);
     hitSound(S.combo);
-    arenaSend(id, { t: 'dmg', amt: dmg, from: S.name });
+    arenaRouteTo(id, { t: 'dmg', amt: dmg, from: S.name });
     S.score += dmg;
     S.hits++;
     paintHud();
@@ -1536,26 +1547,45 @@
     fig.alive = true;
     conn.on('data', (d) => {
       if (!d || typeof d !== 'object') return;
+      if (MP.host && d.bc) { arenaBroadcast(d, id); }
+      if (d.to && d.to !== MP.myId) {
+        if (MP.host) { const tgt = MP.peers[d.to]; if (tgt) arenaSend(d.to, d); }
+        return;
+      }
+      if (d.t === 'pinfo' && d.id) {
+        if (d.id === MP.myId) return;
+        const np = MP.peers[d.id] || (MP.peers[d.id] = { name: 'P', slot: 0, team: 0, alive: true, kills: 0, conn: null });
+        np.name = d.name || np.name; np.slot = d.slot | 0; np.team = np.slot % 2 === 1 ? 1 : 2;
+        const nf = arenaFig(d.id); nf.alive = true; nf.bearing = (np.slot * 57) % 360;
+        arenaBoard();
+        return;
+      }
       const p = MP.peers[id];
+      if (!p) return;
       if (d.t === 'hello') {
         p.name = d.name || 'P';
+        if (MP.host) { try { arenaBroadcast({ t: 'pinfo', id: id, name: p.name, slot: p.slot }); } catch (e) {} }
         if (!MP.host) p.slot = d.slot | 0;
         if (!p.slot) p.slot = 2;
         p.team = p.slot % 2 === 1 ? 1 : 2;
         fig.bearing = (p.slot * 57) % 360;
         arenaBoard();
       }
-      if (d.t === 'roster' && Array.isArray(d.ids)) {
-        d.ids.forEach((pid) => { if (pid !== MP.myId && !MP.peers[pid] && MP.peer) { try { arenaRegister(MP.peer.connect(pid, { reliable: true })); } catch (e) {} } });
-      }
       if (d.t === 'slot') { MP.slot = d.slot | 0; MP.team = (MP.slot % 2 === 1) ? 1 : 2; }
       if (d.t === 'start') { MP.mode = d.mode || MP.mode; arenaStart(true); }
       if (d.t === 'dmg') arenaApplyDamage(d.amt | 0);
       if (d.t === 'hp') { p.alive = !!d.alive; p.hp = d.hp | 0; fig.alive = p.alive; if (!p.alive) arenaCheckEnd(); }
       if (d.t === 'dead') { p.alive = false; fig.alive = false; MP.kills++; arenaCheckEnd(); }
+      if (d.t === 'gone') {
+        const gp = MP.peers[d.id];
+        if (gp) { gp.alive = false; gp.gone = true; }
+        if (MP.figs[d.id]) { try { MP.figs[d.id].el.remove(); } catch (e) {} delete MP.figs[d.id]; }
+        arenaCheckEnd(); arenaBoard();
+      }
     });
     conn.on('close', () => {
       delete MP.peers[id];
+      arenaBroadcast({ t: 'gone', id: id });
       if (MP.figs[id]) { try { MP.figs[id].el.remove(); } catch (e) {} delete MP.figs[id]; }
       arenaBoard(); arenaCheckEnd();
     });
@@ -1570,7 +1600,9 @@
         p2.slot = slot; p2.team = slot % 2 === 1 ? 1 : 2;
         fig.bearing = (slot * 57) % 360;
         try { conn.send({ t: 'slot', slot: slot }); } catch (e) {}
-        try { conn.send({ t: 'roster', ids: ids.concat([MP.myId]) }); } catch (e) {}
+        arenaBroadcast({ t: 'pinfo', id: id, name: p2.name, slot: slot });
+        arenaIds().forEach((pid) => { if (pid !== id && MP.peers[pid] && MP.peers[pid].name) { try { conn.send({ t: 'pinfo', id: pid, name: MP.peers[pid].name, slot: MP.peers[pid].slot }); } catch (e) {} } });
+        try { conn.send({ t: 'pinfo', id: MP.myId, name: S.name, slot: MP.slot }); } catch (e) {}
       }
       arenaBoard();
     });
@@ -1611,7 +1643,8 @@
     MP.peer = new Peer(null, { debug: 0 });
     MP.peer.on('open', (id) => {
       MP.myId = id;
-      const c = MP.peer.connect('arshot-' + code, { reliable: true });
+      MP.hostId = 'arshot-' + code;
+      const c = MP.peer.connect(MP.hostId, { reliable: true });
       arenaRegister(c);
       mpMsg(t('mpConnected'), 'ok');
       els.startMatch.hidden = true;
