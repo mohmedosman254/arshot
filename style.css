@@ -112,7 +112,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #mpChip{position:absolute;top:calc(80px + env(safe-area-inset-top));right:10px;
   padding:7px 12px;border-radius:11px;background:rgba(0,0,0,.62);
   border:1px solid #0c4b55;color:var(--cyan);font-size:12px;font-weight:700}
-#hitBanner{position:absolute;left:0;right:0;top:calc(150px + env(safe-area-inset-top));
+#hitBanner{position:absolute;left:0;right:0;top:calc(215px + env(safe-area-inset-top));
   text-align:center;font-size:26px;font-weight:800;color:var(--red);
   text-shadow:0 0 20px rgba(255,43,61,.85);opacity:0;pointer-events:none}
 #hitBanner.on{animation:pump 1.5s ease-out}
@@ -133,3 +133,42 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .stats div:last-child{grid-column:1 / -1}
 
 [hidden]{display:none!important}
+
+/* ===== المرحلة ٢: أسلحة وعناصر في العالم ===== */
+.wName{color:var(--cyan)!important;font-size:15px!important}
+#hpWrap{position:absolute;top:calc(62px + env(safe-area-inset-top));left:12px;right:12px;
+  height:10px;background:#00000080;border-radius:6px;overflow:hidden;pointer-events:none}
+#hpBar{height:100%;width:100%;background:linear-gradient(90deg,#39ff14,#b6ff5e);
+  transition:width .25s ease}
+#hpBar.low{background:linear-gradient(90deg,#ff2b3d,#ff8a3d)}
+#hpNum{position:absolute;right:6px;top:-16px;font-size:11px;color:#9fb0b8}
+#gunWrap{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));
+  width:min(50vw,210px);transform:translateX(-50%) rotate(-10deg);
+  filter:drop-shadow(0 0 14px rgba(57,255,20,.35))}
+#gunWrap svg{width:100%;height:auto;display:block}
+#world{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.marker{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;
+  align-items:center;gap:2px;will-change:transform,left,top}
+.marker .box{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;font-size:24px;font-weight:800;border:3px solid currentColor;
+  background:rgba(0,0,0,.55);box-shadow:0 0 18px currentColor}
+.marker .lbl{font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);
+  padding:1px 6px;border-radius:8px;white-space:nowrap}
+.marker.weapon{color:#00e5ff}
+.marker.upgrade{color:#ffd400}
+.marker.health{color:#39ff14}
+.marker.hot .box{transform:scale(1.12)}
+.marker.hot .lbl{color:var(--yellow)}
+#pickupToast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  font-size:22px;font-weight:800;color:var(--yellow);opacity:0;pointer-events:none;
+  text-shadow:0 0 18px rgba(255,212,0,.8);white-space:nowrap}
+#pickupToast.on{animation:pump 1.2s ease-out}
+#sensorChip{position:absolute;bottom:calc(215px + env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%);font-size:11px;color:#9fb0b8;background:rgba(0,0,0,.6);
+  padding:5px 10px;border-radius:9px;white-space:nowrap}
+.weaponList{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.wCard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;
+  border-radius:14px;border:2px solid #22303a;background:#0e1417;color:#cfe0e6;
+  font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.wCard small{font-weight:500;font-size:10px;color:#8fa0a8}
+.wCard.sel{border-color:var(--neon);color:var(--neon);box-shadow:0 0 18px rgba(57,255,20,.3)}
