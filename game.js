@@ -549,12 +549,20 @@
       el.style.top = '0px';
       el.innerHTML = '<div class="box">' + icon + '</div><div class="lbl">' + lbl + '</div>';
       els.world.appendChild(el);
-      S.markers.push({
-        kind, el, dead: false, hot: false,
+      const m = {
+        kind, el, dead: false, hot: false, nearSince: 0,
         yaw: (i * 58 + 26) % 360,
         pitch: i % 2 ? 7 : -5,
         dist: 0.55 + ((i * 7) % 5) / 12,
-      });
+      };
+      const tap = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!m.dead) collect(m);
+      };
+      el.addEventListener('pointerdown', tap);
+      el.querySelector('.box').addEventListener('pointerdown', tap);
+      S.markers.push(m);
     });
     makeOppFigure();
   }
@@ -653,6 +661,11 @@
       if (m.el.style.opacity !== String(fade.toFixed(2))) m.el.style.opacity = fade.toFixed(2);
       const hot = Math.abs(dx) < 46 && Math.abs(y - H / 2) < 100;
       if (hot !== m.hot) { m.hot = hot; m.el.classList.toggle('hot', hot); }
+      const near = Math.abs(dx) < 64 && Math.abs(y - H / 2) < 110 && fade > 0.35;
+      if (near) {
+        if (!m.nearSince) m.nearSince = performance.now();
+        else if (performance.now() - m.nearSince > 420) { m.nearSince = 0; collect(m); return; }
+      } else if (m.nearSince) m.nearSince = 0;
     });
     if (S.opp) {
       const o = S.opp;
@@ -707,7 +720,7 @@
     }, 2500);
   }
   els.game.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, .panel')) return;
+    if (e.target.closest('button, input, .panel, .marker')) return;
     dragging = true; lastX = e.clientX; lastY = e.clientY;
   });
   window.addEventListener('pointermove', (e) => {
