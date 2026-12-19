@@ -335,6 +335,7 @@
     pistol: 'ar-pistol.webp',
     smg: 'ar-smg.webp',
     sniper: 'ar-sniper.webp',
+    bazooka: 'ar-bazooka (2).webp',
   };
 
   function paintGun() {
@@ -424,7 +425,17 @@
       const x = W / 2 + dx;
       const y = H / 2 - (m.pitch - S.pitch) * (H / 70);
       const scale = 0.7 + m.dist * 0.6;
-      m.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
+      let mx = x, my = y;
+      if (S.opp && S.opp.live && S.opp.sx != null) {
+        const halfW = 60 * (S.opp.sscale || 1) + 46;
+        const top = S.opp.sy - 250 * (S.opp.sscale || 1);
+        const bot = S.opp.sy + 10;
+        if (Math.abs(mx - S.opp.sx) < halfW && my > top - 40 && my < bot) {
+          mx = S.opp.sx + (mx >= S.opp.sx ? halfW + 10 : -(halfW + 10));
+          my = Math.max(top + 30, Math.min(my, bot - 20));
+        }
+      }
+      m.el.style.transform = 'translate3d(' + mx.toFixed(1) + 'px,' + my.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
       const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 60) / 40));
       if (m.el.style.opacity !== String(fade.toFixed(2))) m.el.style.opacity = fade.toFixed(2);
       const hot = Math.abs(dx) < 46 && Math.abs(y - H / 2) < 100;
@@ -440,6 +451,7 @@
         const x = W / 2 + dx;
         const y = H / 2 - (o.pitch - S.pitch) * (H / 70) + H * 0.12;
         const scale = 0.62 + (1 - Math.min(1, Math.abs(dy) / 120)) * 0.18;
+        o.sx = x; o.sy = y; o.sscale = scale;
         o.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + scale.toFixed(2) + ')';
         const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 55) / 35));
         if (o.el.style.opacity !== String(fade.toFixed(2))) o.el.style.opacity = fade.toFixed(2);
