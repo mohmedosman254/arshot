@@ -153,7 +153,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   35%{transform:translate(6px,10px) rotate(-2.4deg)}
   100%{transform:translate(0,0) rotate(0)}}
 #world{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.marker{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;
+.marker{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;pointer-events:none;
   align-items:center;gap:2px;will-change:transform,left,top}
 .marker .box{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;
   justify-content:center;font-size:24px;font-weight:800;border:3px solid currentColor;
@@ -416,3 +416,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   22%{transform:translate(7px,13px) rotate(-2.6deg) scale(1.03)}
   55%{transform:translate(-2px,4px) rotate(.8deg) scale(1.005)}
   100%{transform:translate(0,0) rotate(0) scale(1)}}
+
+/* الأغراض تتلمس بالإصبع */
+.marker .box{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.marker .box:active{transform:scale(.9)}
