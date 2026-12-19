@@ -3,7 +3,7 @@
   const $ = (s) => document.querySelector(s);
   const els = {
     intro: $('#intro'), game: $('#game'), result: $('#result'),
-    video: $('#video'), redflash: $('#redflash'), muzzle: $('#muzzle'),
+    video: $('#video'), redflash: $('#redflash'), muzzle: $('#muzzle'), vignette: $('#vignette'), taggedOut: $('#taggedOut'),
     score: $('#score'), ammo: $('#ammo'), combo: $('#combo'), swatch: null,
     wName: $('#wName'), oppScore: $('#oppScore'), popup: $('#popup'),
     hitBanner: $('#hitBanner'), mpChip: $('#mpChip'), sensorChip: $('#sensorChip'),
@@ -320,6 +320,59 @@
     oppFlash(kill);
     if (S.opp && S.opp.sx != null) impactSpark(S.opp.sx, S.opp.sy - 150 * sc, kill ? 'kill' : 'hit');
     blip(kill ? 1500 : 1180, 'square', kill ? 0.4 : 0.24, 0.07);
+  }
+  function hurtFx(amt) {
+    const k = Math.min(1, (amt | 0) / 40);
+    const v = els.vignette;
+    if (v) {
+      v.style.opacity = (0.42 + 0.5 * k).toFixed(2);
+      v.classList.remove('pulse'); void v.offsetWidth; v.classList.add('pulse');
+      clearTimeout(v._t);
+      v._t = setTimeout(() => { v.style.opacity = '0'; v.classList.remove('pulse'); }, 520);
+    }
+    if (els.video) {
+      els.video.style.setProperty('--punch', (1 + 0.05 + 0.09 * k).toFixed(3));
+      clearTimeout(els.video._pt);
+      els.video._pt = setTimeout(() => els.video.style.setProperty('--punch', '1'), 170);
+    }
+    els.game.classList.remove('shake'); void els.game.offsetWidth; els.game.classList.add('shake');
+    setTimeout(() => els.game.classList.remove('shake'), 260);
+    if (navigator.vibrate) { try { navigator.vibrate(amt >= 30 ? [0, 60, 40, 30] : [0, 35]); } catch (e) {} }
+  }
+  function applyDamage(amt, score) {
+    amt = amt | 0;
+    S.hp = Math.max(0, S.hp - amt);
+    S.lastHurt = performance.now();
+    MATCH.oppDmg += amt;
+    dmgFloat(amt, true);
+    hurtFx(amt);
+    if (S.reloading) cancelReload('التعبئة اتقطعت — اتضربت');
+    if (typeof score === 'number') { els.oppScore.textContent = score; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
+    paintHud();
+    banner('اتضربت من ' + MP.oppName);
+    mpSend({ t: 'hp', hp: S.hp });
+    if (S.hp <= 0) { MATCH.lastKO = true; showTaggedOut(); endRound(false); }
+  }
+  function healTick() {
+    if (!els.game || els.game.hidden) return;
+    const idleFor = performance.now() - (S.lastHurt || 0);
+    const active = S.hp > 0 && S.hp < MAX_HP && idleFor > 3000;
+    if (els.hpBar) els.hpBar.classList.toggle('healing', active);
+    if (!active) return;
+    S.hp = Math.min(MAX_HP, S.hp + MAX_HP * 0.0143);
+    paintHud();
+    if (performance.now() - (S.healSend || 0) > 500 && MP.conn && MP.conn.open) {
+      S.healSend = performance.now();
+      mpSend({ t: 'hp', hp: S.hp });
+    }
+  }
+  setInterval(healTick, 100);
+  function showTaggedOut() {
+    if (!els.taggedOut) return;
+    els.taggedOut.hidden = false;
+    els.taggedOut.classList.remove('on'); void els.taggedOut.offsetWidth; els.taggedOut.classList.add('on');
+    clearTimeout(els.taggedOut._t);
+    els.taggedOut._t = setTimeout(() => { els.taggedOut.hidden = true; els.taggedOut.classList.remove('on'); }, 1600);
   }
   function wallPuff() {
     impactSpark(window.innerWidth / 2, window.innerHeight / 2, 'wall');
@@ -936,18 +989,7 @@
       if (d.t === 'state') mpChip('مع ' + MP.oppName + ' · ' + weaponOf(d.weapon).name);
       if (d.t === 'matchStart') beginMatch(true);
       if (d.t === 'picked') { MATCH.oppPicked = true; if (MATCH.myPicked && MATCH.state === 'pick') beginFight(); }
-      if (d.t === 'dmg') {
-        S.hp = Math.max(0, S.hp - (d.amt | 0));
-        MATCH.oppDmg += (d.amt | 0);
-        if (S.reloading) cancelReload('التعبئة اتقطعت — اتضربت');
-        dmgFloat(d.amt | 0, true);
-        if (S.hp <= 0) MATCH.lastKO = true;
-        if (typeof d.score === 'number') { els.oppScore.textContent = d.score; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
-        paintHud();
-        banner('اتضربت من ' + MP.oppName);
-        mpSend({ t: 'hp', hp: S.hp });
-        if (S.hp <= 0) endRound(false);
-      }
+      if (d.t === 'dmg') applyDamage(d.amt | 0, d.score);
       if (d.t === 'dead') { if (MATCH.state === 'fight') endRound(true); }
       if (d.t === 'hp') {
         MATCH.oppHp = Math.max(0, d.hp | 0);
@@ -1197,6 +1239,6 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
-  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud,
+  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
