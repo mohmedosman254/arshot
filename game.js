@@ -64,7 +64,7 @@
       noCam: 'مش شايف الكاميرا', miss: 'خابت', capturedOk: 'تم تسجيل اللون',
       heal: 'صحة +40', upgradeTo: 'ترقية! بقت {w}', upgradePow: 'ترقية! قوة أعلى +{n}',
       gotWeapon: 'معاك {w}', power: 'قوة {d} · {a} طلقة', sensorOff: 'الحساسات مش متاحة — اسحب بإصبعك على الشاشة تلف حوالين نفسك',
-      mk_health: 'صحة', mk_upgrade: 'ترقية', mk_weapon: 'سلاح',
+      mk_health: 'صحة', mk_upgrade: 'ترقية', mk_weapon: 'سلاح', teammate: 'ده زميلك في التيم',
       mpConnected: 'متصل ✓', mpOnline: 'متصل', mpWith: 'مع {n}', mpConnectedTo: 'متصل بـ {n}',
       mpLeft: '{n} خرج من الروم', mpErr: 'حصلت مشكلة في الاتصال', mpNoLib: 'مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.',
       mpPreparing: 'بجهّز الروم…', mpCodeReady: 'الكود جاهز — ابعتوه لصاحبك', mpCodeTaken: 'الكود محجوز، بجرّب كود تاني…',
@@ -99,7 +99,7 @@
       noCam: 'Camera not visible', miss: 'Miss', capturedOk: 'Colour captured',
       heal: 'Health +40', upgradeTo: 'Upgraded! Now {w}', upgradePow: 'Upgraded! Power +{n}',
       gotWeapon: 'You have {w}', power: 'Power {d} · {a} rounds', sensorOff: 'Sensors unavailable — drag your finger to look around',
-      mk_health: 'Health', mk_upgrade: 'Upgrade', mk_weapon: 'Weapon',
+      mk_health: 'Health', mk_upgrade: 'Upgrade', mk_weapon: 'Weapon', teammate: 'That is your teammate',
       mpConnected: 'Connected ✓', mpOnline: 'Online', mpWith: 'With {n}', mpConnectedTo: 'Connected to {n}',
       mpLeft: '{n} left the room', mpErr: 'Connection problem', mpNoLib: 'Connection library not loaded. Check your internet and retry.',
       mpPreparing: 'Preparing room…', mpCodeReady: 'Code ready — send it to your friend', mpCodeTaken: 'Code taken, trying another…',
@@ -1367,6 +1367,279 @@
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
   });
-  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
+
+  /* ================= أرينا متعددة اللاعبين ================= */
+  Object.assign(MP, {
+    peers: {}, figs: {}, slot: 0, mode: 'ffa', arena: false, alive: true,
+    kills: 0, arenaHp: MAX_HP, team: 0, host: false, code: null, peer: null, conn: null
+  });
+  const ARENA_MAX = 6;
+  const FIG_SVG = '<svg class="oppBody" viewBox="0 0 120 240" aria-hidden="true">' +
+    '<ellipse cx="60" cy="228" rx="42" ry="9" fill="rgba(0,0,0,.45)"/>' +
+    '<circle cx="60" cy="34" r="21" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M60 57 q26 0 30 26 l6 46 q-8 8 -18 8 h-36 q-10 0 -18 -8 l6 -46 q4 -26 30 -26z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M28 84 q-12 20 -10 46 l10 4 8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M92 84 q12 20 10 46 l-10 4 -8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M46 137 l-6 78 14 2 8 -56 8 56 14 -2 -6 -78z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '</svg>';
+
+  function arenaIds() { return Object.keys(MP.peers); }
+  function arenaAlive() { return arenaIds().filter((id) => MP.peers[id].alive); }
+  function arenaSend(id, obj) {
+    const p = MP.peers[id];
+    if (p && p.conn && p.conn.open) { try { p.conn.send(obj); } catch (e) {} }
+  }
+  function arenaBroadcast(obj, except) {
+    arenaIds().forEach((id) => { if (id !== except) arenaSend(id, obj); });
+  }
+  function arenaBoard() {
+    let el = document.getElementById('arenaBoard');
+    if (!el) { el = document.createElement('div'); el.id = 'arenaBoard'; els.game.appendChild(el); }
+    const n = arenaIds().length + 1;
+    const alive = arenaAlive().length + (MP.alive ? 1 : 0);
+    el.textContent = (MP.mode === 'tdm' ? 'TDM' : 'FFA') + ' · ' + n + 'P · ' + alive + ' alive';
+    el.hidden = !MP.arena;
+  }
+  function arenaFig(id) {
+    let f = MP.figs[id];
+    if (!f) {
+      const el = document.createElement('div');
+      el.className = 'oppFig';
+      el.style.left = '0px'; el.style.top = '0px'; el.style.visibility = 'hidden';
+      el.innerHTML = '<div class="oppName"></div>' + FIG_SVG;
+      els.world.appendChild(el);
+      f = MP.figs[id] = { el, name: el.querySelector('.oppName'), sx: 0, sy: 0, sscale: 1, live: false, alive: true, slot: 0, team: 0, bearing: 0 };
+    }
+    return f;
+  }
+  function arenaRender() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const degPerPx = FOV_H / W;
+    Object.keys(MP.figs).forEach((id) => {
+      const f = MP.figs[id];
+      const p = MP.peers[id];
+      if (!p) { f.el.style.visibility = 'hidden'; f.live = false; return; }
+      if (!f.alive) { f.el.style.visibility = 'hidden'; f.live = false; return; }
+      const dy = ((f.bearing - S.yaw + 540) % 360) - 180;
+      const dx = dy / degPerPx;
+      const x = W / 2 + dx;
+      const y = H / 2 - (0 - S.pitch) * (H / 70) + H * 0.12;
+      const scale = 0.62 + (1 - Math.min(1, Math.abs(dy) / 120)) * 0.18;
+      f.sx = x; f.sy = y; f.sscale = scale; f.live = true;
+      f.el.style.visibility = 'visible';
+      f.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + scale.toFixed(2) + ')';
+      const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 55) / 35));
+      f.el.style.opacity = fade.toFixed(2);
+      f.name.textContent = p.name + (MP.mode === 'tdm' ? (p.team === MP.team ? ' · TEAM' : ' · ENEMY') : '');
+      const cls = 'oppFig' + (MP.mode === 'tdm' ? (p.team === 1 ? ' t1' : ' t2') : '');
+      if (f.el.className !== cls) f.el.className = cls;
+    });
+    if (MP.arena) arenaBoard();
+  }
+  function arenaLoop() { try { arenaRender(); } catch (e) {} requestAnimationFrame(arenaLoop); }
+  requestAnimationFrame(arenaLoop);
+
+  function oppUnderCrosshair() {
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    let hit = null;
+    Object.keys(MP.figs).forEach((id) => {
+      const f = MP.figs[id];
+      if (!f.live || !f.alive) return;
+      const r = f.el.getBoundingClientRect();
+      if (r.width < 8) return;
+      if (cx >= r.left + r.width * 0.12 && cx <= r.right - r.width * 0.12 &&
+          cy >= r.top + r.height * 0.05 && cy <= r.bottom - r.height * 0.02) hit = id;
+    });
+    return hit;
+  }
+  function hitOpponent(w) {
+    const id = oppUnderCrosshair();
+    if (!id) return;
+    const p = MP.peers[id];
+    if (MP.mode === 'tdm' && p && p.team === MP.team) { popup(t('teammate'), 'miss'); return; }
+    const dmg = dmgOf(w);
+    const f = MP.figs[id];
+    dmgFloat(dmg, false, true);
+    showHitMark(false);
+    if (f) { impactSpark(f.sx, f.sy - 150 * (f.sscale || 1), 'hit'); f.el.classList.add('hitflash'); setTimeout(() => f.el.classList.remove('hitflash'), 200); }
+    blip(1180, 'square', 0.22, 0.06);
+    hitSound(S.combo);
+    arenaSend(id, { t: 'dmg', amt: dmg, from: S.name });
+    S.score += dmg;
+    S.hits++;
+    paintHud();
+  }
+  function arenaHurt(amt) {
+    if (!MP.arena || !MP.alive) return;
+    MP.arenaHp = Math.max(0, MP.arenaHp - amt);
+    S.hp = MP.arenaHp;
+    S.lastHurt = performance.now();
+    dmgFloat(amt, true);
+    hurtFx(amt);
+    paintHud();
+    arenaBroadcast({ t: 'hp', id: MP.myId, hp: MP.arenaHp, alive: MP.arenaHp > 0 });
+    if (MP.arenaHp <= 0) {
+      MP.alive = false;
+      showTaggedOut();
+      arenaBroadcast({ t: 'dead', id: MP.myId });
+      arenaCheckEnd();
+    }
+  }
+  function arenaApplyDamage(amt) {
+    S.hp = Math.max(0, S.hp - amt);
+    S.lastHurt = performance.now();
+    dmgFloat(amt, true);
+    hurtFx(amt);
+    paintHud();
+  }
+  function arenaCheckEnd() {
+    if (!MP.arena) return;
+    const aliveIds = arenaAlive();
+    const meAlive = MP.alive;
+    if (MP.mode === 'tdm') {
+      const t1 = aliveIds.filter((id) => MP.peers[id].team === 1).length + (meAlive && MP.team === 1 ? 1 : 0);
+      const t2 = aliveIds.filter((id) => MP.peers[id].team === 2).length + (meAlive && MP.team === 2 ? 1 : 0);
+      if (t1 === 0 || t2 === 0) { if (t1 !== t2) arenaEnd(t1 > t2); }
+    } else {
+      if (aliveIds.length + (meAlive ? 1 : 0) <= 1) arenaEnd(meAlive);
+    }
+  }
+  function arenaEnd(won) {
+    if (MP.ended) return;
+    MP.ended = true;
+    els.meTitle.textContent = won ? 'VICTORY' : 'DEFEAT';
+    els.meTitle.className = 'meTitle ' + (won ? 'win' : 'lose');
+    els.meSub.textContent = won ? t('youWon') : t('youLost');
+    els.meWinsL.textContent = MP.kills;
+    els.meWinsR.textContent = Object.keys(MP.peers).reduce((m, id) => Math.max(m, MP.peers[id].kills || 0), 0);
+    els.meKillsL.textContent = t('kills', { k: MP.kills, d: S.score });
+    els.meKillsR.textContent = '';
+    els.matchEnd.hidden = false;
+  }
+  function arenaStart(fromRemote) {
+    MP.arena = true; MP.ended = false; MP.alive = true; MP.arenaHp = MAX_HP; MP.kills = 0;
+    S.hp = MAX_HP; S.score = 0;
+    els.matchEnd.hidden = true; els.roundEnd.hidden = true; els.roomPanel.hidden = true;
+    Object.keys(MP.figs).forEach((id) => { MP.figs[id].alive = true; });
+    arenaBoard();
+    if (!fromRemote) arenaBroadcast({ t: 'start', mode: MP.mode });
+  }
+  function beginMatch(fromRemote) { arenaStart(fromRemote); }
+
+  function arenaRegister(conn) {
+    const id = conn.peer;
+    if (MP.peers[id] && MP.peers[id].conn && MP.peers[id].conn.open) { try { conn.close(); } catch (e) {} return; }
+    MP.peers[id] = MP.peers[id] || { name: 'P', slot: 0, team: 0, alive: true, kills: 0 };
+    MP.peers[id].conn = conn;
+    MP.peers[id].alive = true;
+    const fig = arenaFig(id);
+    fig.alive = true;
+    conn.on('data', (d) => {
+      if (!d || typeof d !== 'object') return;
+      const p = MP.peers[id];
+      if (d.t === 'hello') {
+        p.name = d.name || 'P';
+        if (!MP.host) p.slot = d.slot | 0;
+        if (!p.slot) p.slot = 2;
+        p.team = p.slot % 2 === 1 ? 1 : 2;
+        fig.bearing = (p.slot * 57) % 360;
+        arenaBoard();
+      }
+      if (d.t === 'roster' && Array.isArray(d.ids)) {
+        d.ids.forEach((pid) => { if (pid !== MP.myId && !MP.peers[pid] && MP.peer) { try { arenaRegister(MP.peer.connect(pid, { reliable: true })); } catch (e) {} } });
+      }
+      if (d.t === 'slot') { MP.slot = d.slot | 0; MP.team = (MP.slot % 2 === 1) ? 1 : 2; }
+      if (d.t === 'start') { MP.mode = d.mode || MP.mode; arenaStart(true); }
+      if (d.t === 'dmg') arenaApplyDamage(d.amt | 0);
+      if (d.t === 'hp') { p.alive = !!d.alive; p.hp = d.hp | 0; fig.alive = p.alive; if (!p.alive) arenaCheckEnd(); }
+      if (d.t === 'dead') { p.alive = false; fig.alive = false; MP.kills++; arenaCheckEnd(); }
+    });
+    conn.on('close', () => {
+      delete MP.peers[id];
+      if (MP.figs[id]) { try { MP.figs[id].el.remove(); } catch (e) {} delete MP.figs[id]; }
+      arenaBoard(); arenaCheckEnd();
+    });
+    conn.on('error', () => {});
+    if (conn.open) { /* already open */ } 
+    conn.on('open', () => {
+      try { conn.send({ t: 'hello', name: S.name, slot: MP.slot, id: MP.myId }); } catch (e) {}
+      const ids = arenaIds().filter((x) => x !== id);
+      if (MP.host) {
+        const slot = arenaIds().length + 1;
+        const p2 = MP.peers[id];
+        p2.slot = slot; p2.team = slot % 2 === 1 ? 1 : 2;
+        fig.bearing = (slot * 57) % 360;
+        try { conn.send({ t: 'slot', slot: slot }); } catch (e) {}
+        try { conn.send({ t: 'roster', ids: ids.concat([MP.myId]) }); } catch (e) {}
+      }
+      arenaBoard();
+    });
+  }
+
+  function hostRoom() {
+    if (!peerLibReady()) return;
+    mpReset();
+    els.roomBox.hidden = true;
+    mpMsg(t('mpPreparing'));
+    MP.host = true;
+    MP.code = newCode();
+    MP.slot = 1;
+    MP.team = 1;
+    MP.peer = new Peer('arshot-' + MP.code, { debug: 0 });
+    MP.myId = 'arshot-' + MP.code;
+    MP.peer.on('open', () => {
+      mpMsg(t('mpCodeReady'), 'ok');
+      els.roomCode.textContent = MP.code;
+      els.roomBox.hidden = false;
+      els.startMatch.hidden = false;
+      els.createRoom.hidden = true;
+    });
+    MP.peer.on('connection', (c) => arenaRegister(c));
+    MP.peer.on('error', (e) => {
+      if (e.type === 'unavailable-id') { mpMsg(t('mpCodeTaken')); setTimeout(hostRoom, 500); }
+      else if (e.type === 'network' || e.type === 'server-error') mpMsg(t('mpNoServer'), 'bad');
+      else mpMsg(t('mpErrType', { e: e.type }), 'bad');
+    });
+  }
+  function joinRoom() {
+    if (!peerLibReady()) return;
+    const code = (els.codeInput.value || '').trim().toUpperCase();
+    if (code.length !== 4) { mpMsg(t('mpCode4'), 'bad'); return; }
+    mpReset();
+    MP.host = false; MP.code = code;
+    mpMsg(t('mpSearching'));
+    MP.peer = new Peer(null, { debug: 0 });
+    MP.peer.on('open', (id) => {
+      MP.myId = id;
+      const c = MP.peer.connect('arshot-' + code, { reliable: true });
+      arenaRegister(c);
+      mpMsg(t('mpConnected'), 'ok');
+      els.startMatch.hidden = true;
+    });
+    MP.peer.on('error', (e) => {
+      if (e.type === 'peer-unavailable') mpMsg(t('mpNoRoom'), 'bad');
+      else if (e.type === 'network' || e.type === 'server-error') mpMsg(t('mpNoServer'), 'bad');
+      else mpMsg(t('mpErrType', { e: e.type }), 'bad');
+    });
+  }
+  function mpReset() {
+    Object.keys(MP.peers).forEach((id) => { try { MP.peers[id].conn.close(); } catch (e) {} });
+    Object.keys(MP.figs).forEach((id) => { try { MP.figs[id].el.remove(); } catch (e) {} });
+    MP.peers = {}; MP.figs = {}; MP.arena = false; MP.ended = false; MP.alive = true;
+    try { if (MP.conn) MP.conn.close(); } catch (e) {}
+    try { if (MP.peer) MP.peer.destroy(); } catch (e) {}
+    MP.conn = null; MP.peer = null; MP.code = null;
+    if (els.createRoom) els.createRoom.hidden = false;
+    if (els.startMatch) els.startMatch.hidden = true;
+    mpChip('');
+    const b = document.getElementById('arenaBoard'); if (b) b.hidden = true;
+  }
+  function setOppLive(on) { if (S.opp) { S.opp.live = false; S.opp.el.style.visibility = 'hidden'; } }
+  document.querySelectorAll('.btn.chip.mode').forEach((b) => b.addEventListener('click', () => {
+    MP.mode = b.dataset.mode;
+    document.querySelectorAll('.btn.chip.mode').forEach((x) => x.classList.toggle('sel', x === b));
+  }));
+
+  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
