@@ -44,6 +44,100 @@
     { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 40, reload: 2400, gain: 40 },
   ];
 
+
+  /* ---------- اللغة ---------- */
+  const I18N = {
+    ar: {
+      title: 'AR شوت', sub: 'سجّل لون أي حاجة قدامك، وصوّب عليها واضرب', namePh: 'اسمك',
+      start: 'شغّل الكاميرا والعب', opening: 'بيفتح الكاميرا…', settings: 'الإعدادات',
+      privacy: 'كل حاجة على تليفونك. مفيش تسجيل ومفيش رفع صور.',
+      menu: 'القائمة', capture: 'سجّل لون الهدف', reload: 'تعبئة', end: 'إنهاء',
+      mp: 'اللعب مع صاحبك', close: 'إغلاق', roomNote: 'واحد يعمل روم ويبعت الكود، والتاني يكتبه ويدخل.',
+      createRoom: 'اعمل روم', code: 'الكود', codePh: 'كود', join: 'ادخل',
+      startMatch: 'ابدأ الماتش (٤ جولات)', rematch: 'ماتش جديد', leave: 'خروج',
+      weaponTitle: 'اختار السلاح', result: 'النتيجة', rHits: 'إصابات', rMiss: 'خايب',
+      rAcc: 'الدقة', rBest: 'أعلى كومبو', rScore: 'النقاط', again: 'العب تاني', home: 'الرئيسية',
+      breakNote: 'وقفة بين الجولات (ثواني)', player: 'لاعب', rival: 'صاحبك', me: 'أنا',
+      taggedSub: 'صحتك خلصت — خرجت من الجولة',
+      hitTaken: 'اتضربت من {n}', reloadCut: 'التعبئة اتقطعت — اتضربت', ready: 'جاهز',
+      noAmmo: 'الذخيرة خلصت', captured: 'سجّلت اللون — اضرب تاني', needTarget: 'سجّل لون الهدف الأول',
+      noCam: 'مش شايف الكاميرا', miss: 'خابت', capturedOk: 'تم تسجيل اللون',
+      heal: 'صحة +40', upgradeTo: 'ترقية! بقت {w}', upgradePow: 'ترقية! قوة أعلى +{n}',
+      gotWeapon: 'معاك {w}', power: 'قوة {d} · {a} طلقة', sensorOff: 'الحساسات مش متاحة — اسحب بإصبعك على الشاشة تلف حوالين نفسك',
+      mk_health: 'صحة', mk_upgrade: 'ترقية', mk_weapon: 'سلاح',
+      mpConnected: 'متصل ✓', mpOnline: 'متصل', mpWith: 'مع {n}', mpConnectedTo: 'متصل بـ {n}',
+      mpLeft: '{n} خرج من الروم', mpErr: 'حصلت مشكلة في الاتصال', mpNoLib: 'مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.',
+      mpPreparing: 'بجهّز الروم…', mpCodeReady: 'الكود جاهز — ابعتوه لصاحبك', mpCodeTaken: 'الكود محجوز، بجرّب كود تاني…',
+      mpNoServer: 'مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', mpErrType: 'خطأ في الاتصال: {e}',
+      mpCode4: 'الكود ٤ حروف.', mpSearching: 'بدور على الروم…', mpNoRoom: 'مفيش روم بالكود ده. اتأكد من الكود.',
+      roundPick: 'الجولة {n} — اختار سلاحك', waitingOpp: 'مستني صاحبك يختار…', roundN: 'الجولة {n}',
+      won: 'كسبت', lost: 'خسرت', nextRound: 'الجولة الجاية بعد {n} ثانية',
+      draw: 'تعادل', youWon: 'كسبت الماتش', taggedOut: 'طلعوك من الماتش', youLost: 'خسرت الماتش',
+      kills: 'KILLS {k} · ضرر {d}',
+      errHttps: 'الصفحة لازم تتفتح على https عشان المتصفح يسمح بالكاميرا.',
+      errSupport: 'المتصفح ده مش بيدعم الكاميرا من الصفحة. جرّب تفتح اللينك في كروم.',
+      errDenied: 'المتصفح رفض إذن الكاميرا. دوس على أيقونة القفل → أذونات → الكاميرا → سماح، وبعدين حدّث الصفحة.',
+      errNone: 'مفيش كاميرا متاحة على الجهاز، أو الكاميرا الخلفية مش موجودة.',
+      errBusy: 'الكاميرا مشغولة بتطبيق تاني. اقفل أي تطبيق بيستخدم الكاميرا وجرّب تاني.',
+      errGeneric: 'حصلت مشكلة في فتح الكاميرا: {e}. جرّب تحديث الصفحة.',
+      w_pistol: 'مسدس', w_smg: 'رشاش', w_sniper: 'سنيبر', w_bazooka: 'بازوكا'
+    },
+    en: {
+      title: 'AR SHOT', sub: 'Capture the colour of anything in front of you, aim and shoot', namePh: 'Your name',
+      start: 'Start camera & play', opening: 'Opening camera…', settings: 'Settings',
+      privacy: 'Everything stays on your phone. No recording, no uploads.',
+      menu: 'Menu', capture: 'Capture target colour', reload: 'Reload', end: 'End',
+      mp: 'Play with a friend', close: 'Close', roomNote: 'One player creates a room and shares the code, the other enters it.',
+      createRoom: 'Create room', code: 'Code', codePh: 'Code', join: 'Join',
+      startMatch: 'Start match (4 rounds)', rematch: 'Rematch', leave: 'Leave',
+      weaponTitle: 'Choose your weapon', result: 'Result', rHits: 'Hits', rMiss: 'Misses',
+      rAcc: 'Accuracy', rBest: 'Best combo', rScore: 'Score', again: 'Play again', home: 'Home',
+      breakNote: 'Break between rounds (seconds)', player: 'Player', rival: 'Rival', me: 'You',
+      taggedSub: 'Your health hit zero — you are out',
+      hitTaken: 'Hit by {n}', reloadCut: 'Reload interrupted — you got hit', ready: 'Ready',
+      noAmmo: 'Out of ammo', captured: 'Colour captured — shoot again', needTarget: 'Capture a target colour first',
+      noCam: 'Camera not visible', miss: 'Miss', capturedOk: 'Colour captured',
+      heal: 'Health +40', upgradeTo: 'Upgraded! Now {w}', upgradePow: 'Upgraded! Power +{n}',
+      gotWeapon: 'You have {w}', power: 'Power {d} · {a} rounds', sensorOff: 'Sensors unavailable — drag your finger to look around',
+      mk_health: 'Health', mk_upgrade: 'Upgrade', mk_weapon: 'Weapon',
+      mpConnected: 'Connected ✓', mpOnline: 'Online', mpWith: 'With {n}', mpConnectedTo: 'Connected to {n}',
+      mpLeft: '{n} left the room', mpErr: 'Connection problem', mpNoLib: 'Connection library not loaded. Check your internet and retry.',
+      mpPreparing: 'Preparing room…', mpCodeReady: 'Code ready — send it to your friend', mpCodeTaken: 'Code taken, trying another…',
+      mpNoServer: 'Cannot reach the signalling server. Try another network.', mpErrType: 'Connection error: {e}',
+      mpCode4: 'Code is 4 letters.', mpSearching: 'Looking for the room…', mpNoRoom: 'No room with that code. Check the code.',
+      roundPick: 'Round {n} — pick your weapon', waitingOpp: 'Waiting for your rival…', roundN: 'Round {n}',
+      won: 'You won', lost: 'You lost', nextRound: 'Next round in {n}s',
+      draw: 'Draw', youWon: 'You won the match', taggedOut: 'You got tagged out', youLost: 'You lost the match',
+      kills: 'KILLS {k} · DMG {d}',
+      errHttps: 'This page must be opened over https so the browser allows the camera.',
+      errSupport: 'This browser cannot open the camera from a page. Try Chrome.',
+      errDenied: 'Camera permission was denied. Tap the lock icon → Permissions → Camera → Allow, then reload.',
+      errNone: 'No camera available on this device, or no rear camera.',
+      errBusy: 'The camera is busy in another app. Close it and try again.',
+      errGeneric: 'Could not open the camera: {e}. Try reloading the page.',
+      w_pistol: 'Pistol', w_smg: 'SMG', w_sniper: 'Sniper', w_bazooka: 'Bazooka'
+    }
+  };
+  let LANG = 'ar';
+  function t(k, v) {
+    const table = I18N[LANG] || I18N.ar;
+    let out = table[k] != null ? table[k] : (I18N.ar[k] != null ? I18N.ar[k] : k);
+    if (v) out = out.replace(/\{(\w+)\}/g, (m, key) => (v[key] != null ? v[key] : m));
+    return out;
+  }
+  function wName(w) { return w ? t('w_' + w.id) : ''; }
+  function applyLang(l) {
+    LANG = (l === 'en') ? 'en' : 'ar';
+    try { localStorage.setItem('arshot_lang', LANG); } catch (e) {}
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('#langBtn, #langBtnGame').forEach((b) => { b.textContent = LANG === 'ar' ? 'English' : 'عربي'; });
+    if (els.myNameChip) els.myNameChip.textContent = S.name || t('player');
+    paintHud(); buildWeaponList();
+  }
+
   const S = {
     hp: MAX_HP, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0, dmgLog: [],
     target: null, stream: null, reloading: false, name: 'لاعب',
@@ -186,7 +280,7 @@
     els.score.textContent = S.score;
     els.ammo.textContent = S.ammo[w.id];
     els.combo.textContent = '×' + Math.max(1, S.combo);
-    els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
+    els.wName.textContent = wName(w) + (S.level ? ' +' + S.level : '');
     els.hpNum.textContent = Math.round(S.hp);
     if (els.oppHpBar) {
       els.oppHpBar.style.width = Math.max(0, Math.min(100, (MATCH.oppHp / MAX_HP) * 100)) + '%';
@@ -346,10 +440,10 @@
     MATCH.oppDmg += amt;
     dmgFloat(amt, true);
     hurtFx(amt);
-    if (S.reloading) cancelReload('التعبئة اتقطعت — اتضربت');
+    if (S.reloading) cancelReload(t('reloadCut'));
     if (typeof score === 'number') { els.oppScore.textContent = score; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
     paintHud();
-    banner('اتضربت من ' + MP.oppName);
+    banner(t('hitTaken', { n: MP.oppName }));
     mpSend({ t: 'hp', hp: S.hp });
     if (S.hp <= 0) { MATCH.lastKO = true; showTaggedOut(); endRound(false); }
   }
@@ -415,16 +509,16 @@
   function cameraErrorText(e) {
     const n = e && e.name ? e.name : '';
     if (e && e.message === 'insecure')
-      return 'الصفحة لازم تتفتح على https عشان المتصفح يسمح بالكاميرا. افتح اللينك اللي بيبدأ بـ https://';
+      return t('errHttps');
     if (e && e.message === 'unsupported')
-      return 'المتصفح ده مش بيدعم الكاميرا من الصفحة. جرّب تفتح اللينك في كروم.';
+      return t('errSupport');
     if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
-      return 'المتصفح رفض إذن الكاميرا. دوس على أيقونة القفل اللي جنب اللينك → أذونات → الكاميرا → سماح، وبعدين اعمل تحديث للصفحة.';
+      return t('errDenied');
     if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError')
-      return 'مفيش كاميرا متاحة على الجهاز، أو الكاميرا الخلفية مش موجودة.';
+      return t('errNone');
     if (n === 'NotReadableError' || n === 'TrackStartError')
-      return 'الكاميرا مشغولة بتطبيق تاني. اقفل أي تطبيق بيستخدم الكاميرا وجرّب تاني.';
-    return 'حصلت مشكلة في فتح الكاميرا: ' + (n || 'خطأ غير معروف') + '. جرّب تعمل تحديث للصفحة.';
+      return t('errBusy');
+    return t('errGeneric', { e: n || '?' });
   }
 
   /* ---------- شكل السلاح ---------- */
@@ -544,7 +638,7 @@
         : kind === 'upgrade'
         ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 3l8 14H4z" fill="currentColor"/><rect x="10" y="18" width="4" height="3" fill="currentColor"/></svg>'
         : '<svg width="32" height="32" viewBox="0 0 32 32"><path d="M2 13h21v6h-9l-3 7H7l2-7H2z" fill="currentColor"/><rect x="23" y="11" width="7" height="4" fill="currentColor"/></svg>';
-      const lbl = kind === 'health' ? 'صحة' : kind === 'upgrade' ? 'ترقية' : 'سلاح';
+      const lbl = t('mk_' + kind);
       el.style.left = '0px';
       el.style.top = '0px';
       el.innerHTML = '<div class="box">' + icon + '</div><div class="lbl">' + lbl + '</div>';
@@ -715,7 +809,7 @@
     setTimeout(() => {
       if (!S.haveSensor) {
         els.sensorChip.hidden = false;
-        els.sensorChip.textContent = 'الحساسات مش متاحة — اسحب بإصبعك على الشاشة تلف حوالين نفسك';
+        els.sensorChip.textContent = t('sensorOff');
       }
     }, 2500);
   }
@@ -749,7 +843,7 @@
       upgradeWeapon();
     } else {
       S.hp = Math.min(MAX_HP, S.hp + 40);
-      toast('صحة +40');
+      toast(t('heal'));
       paintHud();
     }
   }
@@ -759,11 +853,11 @@
       cancelReload('');
       S.weapon = WEAPONS[idx + 1].id;
       S.ammo[S.weapon] = weaponOf(S.weapon).ammo;
-      toast('ترقية! بقت ' + weaponOf(S.weapon).name);
+      toast(t('upgradeTo', { w: wName(weaponOf(S.weapon)) }));
     } else {
       S.level = Math.min(3, S.level + 1);
       S.ammo[S.weapon] = weaponOf(S.weapon).ammo;
-      toast('ترقية! قوة أعلى +' + S.level);
+      toast(t('upgradePow', { n: S.level }));
     }
     paintGun();
     paintHud();
@@ -816,7 +910,7 @@
     const w = curWeapon();
     const now = performance.now();
     if (S.reloading) return;
-    if (S.ammo[w.id] <= 0) { popup('الذخيرة خلصت', 'miss'); return; }
+    if (S.ammo[w.id] <= 0) { popup(t('noAmmo'), 'miss'); return; }
     if (now - S.lastShot < w.rate) return;
     S.lastShot = now;
     S.ammo[w.id]--;
@@ -829,15 +923,15 @@
       const cc = centerColor();
       if (cc) {
         S.target = cc;
-        toast('سجّلت اللون — اضرب تاني');
+        toast(t('captured'));
         blip(900, 'triangle', 0.2, 0.08);
         paintHud();
         return;
       }
-      wallPuff(); popup('سجّل لون الهدف الأول', 'miss'); paintHud(); return;
+      wallPuff(); popup(t('needTarget'), 'miss'); paintHud(); return;
     }
     const c = centerColor();
-    if (!c) { popup('مش شايف الكاميرا', 'miss'); paintHud(); return; }
+    if (!c) { popup(t('noCam'), 'miss'); paintHud(); return; }
     if (deltaE(c, S.target) <= HIT_TOLERANCE) {
       S.hits++;
       S.combo = Math.min(S.combo + 1, 9);
@@ -864,16 +958,16 @@
       S.combo = 0;
       wallPuff();
       missSound();
-      popup('خابت', 'miss');
+      popup(t('miss'), 'miss');
     }
     paintHud();
   }
 
   function capture() {
     const c = centerColor();
-    if (!c) { popup('مش شايف الكاميرا', 'miss'); return; }
+    if (!c) { popup(t('noCam'), 'miss'); return; }
     S.target = c;
-    popup('تم تسجيل اللون', 'hit');
+    popup(t('capturedOk'), 'hit');
     hitSound(1);
   }
 
@@ -910,7 +1004,7 @@
     if (els.reloadPct) els.reloadPct.hidden = true;
     paintHud();
     reloadSound(false);
-    popup('جاهز', 'hit');
+    popup(t('ready'), 'hit');
     if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
   }
   function cancelReload(why) {
@@ -946,7 +1040,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'wCard' + (w.id === S.weapon ? ' sel' : '');
-      b.innerHTML = '<span>' + w.name + '</span><small>قوة ' + dmgOf(w) + ' · ' + w.ammo + ' طلقة</small>';
+      b.innerHTML = '<span>' + wName(w) + '</span><small>' + t('power', { d: dmgOf(w), a: w.ammo }) + '</small>';
       b.addEventListener('click', () => {
         S.weapon = w.id;
         S.ammo[w.id] = w.ammo;
@@ -955,7 +1049,7 @@
         paintHud();
         mpSend({ t: 'state', weapon: S.weapon, level: S.level });
         if (MATCH.on && MATCH.state === 'pick') { pickedWeapon(); }
-        else { els.weaponPanel.hidden = true; toast('معاك ' + w.name); }
+        else { els.weaponPanel.hidden = true; toast(t('gotWeapon', { w: wName(w) })); }
       });
       els.weaponList.appendChild(b);
     });
@@ -998,8 +1092,8 @@
   function bindConn(conn) {
     MP.conn = conn;
     conn.on('open', () => {
-      mpMsg('متصل ✓', 'ok');
-      mpChip('متصل');
+      mpMsg(t('mpConnected'), 'ok');
+      mpChip(t('mpOnline'));
       els.nameplate.hidden = true;
       setOppLive(true);
       els.startMatch.hidden = false;
@@ -1009,13 +1103,13 @@
       if (!d || typeof d !== 'object') return;
       if (d.t === 'hi') {
         MP.oppName = d.name || 'صاحبك';
-        mpChip('مع ' + MP.oppName);
+        mpChip(t('mpWith', { n: MP.oppName }));
         els.nameplate.hidden = true;
         if (S.opp) S.opp.name.textContent = MP.oppName;
         setOppLive(true);
-        mpMsg('متصل بـ ' + MP.oppName, 'ok');
+        mpMsg(t('mpConnectedTo', { n: MP.oppName }), 'ok');
       }
-      if (d.t === 'state') mpChip('مع ' + MP.oppName + ' · ' + weaponOf(d.weapon).name);
+      if (d.t === 'state') mpChip(t('mpWith', { n: MP.oppName }) + ' · ' + wName(weaponOf(d.weapon)));
       if (d.t === 'matchStart') beginMatch(true);
       if (d.t === 'picked') { MATCH.oppPicked = true; if (MATCH.myPicked && MATCH.state === 'pick') beginFight(); }
       if (d.t === 'dmg') applyDamage(d.amt | 0, d.score);
@@ -1027,19 +1121,19 @@
       }
       if (d.t === 'hit') { els.oppScore.textContent = d.score | 0; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
     });
-    conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); els.nameplate.hidden = true; setOppLive(false); });
-    conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
+    conn.on('close', () => { mpMsg(t('mpLeft', { n: MP.oppName }), 'bad'); mpChip(''); els.nameplate.hidden = true; setOppLive(false); });
+    conn.on('error', () => mpMsg(t('mpErr'), 'bad'));
   }
   function peerLibReady() {
     if (typeof Peer !== 'undefined') return true;
-    mpMsg('مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.', 'bad');
+    mpMsg(t('mpNoLib'), 'bad');
     return false;
   }
   function hostRoom() {
     if (!peerLibReady()) return;
     mpReset();
     els.roomBox.hidden = true;
-    mpMsg('بجهّز الروم…');
+    mpMsg(t('mpPreparing'));
     MP.host = true;
     const code = newCode();
     const p = new Peer('arshot-' + code, { debug: 0 });
@@ -1048,36 +1142,36 @@
       MP.code = code;
       els.roomCode.textContent = code;
       els.roomBox.hidden = false;
-      mpMsg('الكود جاهز — ابعتوه لصاحبك', 'ok');
+      mpMsg(t('mpCodeReady'), 'ok');
     });
     p.on('connection', (c) => bindConn(c));
     p.on('error', (e) => {
-      if (e.type === 'unavailable-id') { mpMsg('الكود محجوز، بجرّب كود تاني…'); setTimeout(hostRoom, 500); }
+      if (e.type === 'unavailable-id') { mpMsg(t('mpCodeTaken')); setTimeout(hostRoom, 500); }
       else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
-        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
-      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+        mpMsg(t('mpNoServer'), 'bad');
+      else mpMsg(t('mpErrType', { e: e.type }), 'bad');
     });
   }
   function joinRoom() {
     if (!peerLibReady()) return;
     const code = (els.codeInput.value || '').toUpperCase().replace(/[^A-Z]/g, '');
     els.codeInput.value = code;
-    if (code.length !== 4) { mpMsg('الكود ٤ حروف.', 'bad'); return; }
+    if (code.length !== 4) { mpMsg(t('mpCode4'), 'bad'); return; }
     mpReset();
-    mpMsg('بدور على الروم…');
+    mpMsg(t('mpSearching'));
     MP.host = false;
     const p = new Peer({ debug: 0 });
     MP.peer = p;
     p.on('open', () => {
       const c = p.connect('arshot-' + code, { reliable: true });
       bindConn(c);
-      c.on('error', () => mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad'));
+      c.on('error', () => mpMsg(t('mpNoRoom'), 'bad'));
     });
     p.on('error', (e) => {
-      if (e.type === 'peer-unavailable') mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad');
+      if (e.type === 'peer-unavailable') mpMsg(t('mpNoRoom'), 'bad');
       else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
-        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
-      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+        mpMsg(t('mpNoServer'), 'bad');
+      else mpMsg(t('mpErrType', { e: e.type }), 'bad');
     });
   }
 
@@ -1104,26 +1198,26 @@
     els.roundEnd.hidden = true;
     paintHud();
     openWeapons(true);
-    showBanner('الجولة ' + n + ' — اختار سلاحك');
+    showBanner(t('roundPick', { n: n }));
   }
   function pickedWeapon() {
     MATCH.myPicked = true;
     mpSend({ t: 'picked', weapon: S.weapon });
-    if (MATCH.oppPicked) beginFight(); else showBanner('مستني صاحبك يختار…');
+    if (MATCH.oppPicked) beginFight(); else showBanner(t('waitingOpp'));
   }
   function beginFight() {
     MATCH.state = 'fight';
     els.weaponPanel.hidden = true;
-    showBanner('الجولة ' + MATCH.round);
+    showBanner(t('roundN', { n: MATCH.round }));
     setTimeout(() => { if (MATCH.state === 'fight') showBanner(''); }, 1800);
   }
   function endRound(iWon) {
     if (MATCH.state !== 'fight') return;
     MATCH.state = 'roundEnd';
     if (iWon) MATCH.myWins++; else MATCH.oppWins++;
-    els.reTitle.textContent = iWon ? 'كسبت' : 'خسرت';
+    els.reTitle.textContent = iWon ? t('won') : t('lost');
     els.reTitle.className = iWon ? 'win' : 'lose';
-    els.reSub.textContent = 'الجولة ' + MATCH.round;
+    els.reSub.textContent = t('roundN', { n: MATCH.round });
     els.reScore.textContent = MATCH.myWins + ' - ' + MATCH.oppWins;
     els.roundEnd.hidden = false;
     showBanner('');
@@ -1131,12 +1225,12 @@
     const decided = MATCH.myWins >= 3 || MATCH.oppWins >= 3 || MATCH.round >= 4;
     const secs = Math.round(breakMs / 1000);
     let left = secs;
-    els.reCountdown.textContent = decided ? '' : ('الجولة الجاية بعد ' + left + ' ثانية');
+    els.reCountdown.textContent = decided ? '' : t('nextRound', { n: left });
     clearInterval(MATCH.cd);
     MATCH.cd = setInterval(() => {
       left--;
       if (left <= 0) { clearInterval(MATCH.cd); return; }
-      els.reCountdown.textContent = 'الجولة الجاية بعد ' + left + ' ثانية';
+      els.reCountdown.textContent = t('nextRound', { n: left });
     }, 1000);
     setTimeout(() => {
       clearInterval(MATCH.cd);
@@ -1151,13 +1245,13 @@
     const tagged = !won && !draw && MATCH.lastKO;
     els.meTitle.textContent = draw ? 'DRAW' : won ? 'VICTORY' : tagged ? 'TAGGED OUT' : 'DEFEAT';
     els.meTitle.className = 'meTitle ' + (draw ? 'draw' : won ? 'win' : 'lose');
-    els.meSub.textContent = draw ? 'تعادل' : won ? 'كسبت الماتش' : tagged ? 'طلعوك من الماتش' : 'خسرت الماتش';
+    els.meSub.textContent = draw ? t('draw') : won ? t('youWon') : tagged ? t('taggedOut') : t('youLost');
     els.meWinsL.textContent = MATCH.myWins;
     els.meWinsR.textContent = MATCH.oppWins;
-    els.meNameL.textContent = S.name || 'أنا';
-    els.meNameR.textContent = MP.oppName || 'صاحبك';
-    els.meKillsL.textContent = 'KILLS ' + MATCH.myWins + ' · ضرر ' + MATCH.myDmg;
-    els.meKillsR.textContent = 'KILLS ' + MATCH.oppWins + ' · ضرر ' + MATCH.oppDmg;
+    els.meNameL.textContent = S.name || t('me');
+    els.meNameR.textContent = MP.oppName || t('rival');
+    els.meKillsL.textContent = t('kills', { k: MATCH.myWins, d: MATCH.myDmg });
+    els.meKillsR.textContent = t('kills', { k: MATCH.oppWins, d: MATCH.oppDmg });
     els.matchEnd.hidden = false;
     showBanner('');
   }
@@ -1170,12 +1264,16 @@
     paintGun();
     paintHud();
   }
+  document.querySelectorAll('#langBtn, #langBtnGame').forEach((b) => b.addEventListener('click', () => applyLang(LANG === 'ar' ? 'en' : 'ar')));
+  let savedLang = 'ar';
+  try { savedLang = localStorage.getItem('arshot_lang') || 'ar'; } catch (e) {}
+  setTimeout(() => applyLang(savedLang), 0);
   els.startBtn.addEventListener('click', async () => {
     els.introErr.hidden = true;
     els.startBtn.disabled = true;
-    els.startBtn.textContent = 'بيفتح الكاميرا…';
+    els.startBtn.textContent = t('opening');
     actx();
-    S.name = (els.nameInput.value || '').trim() || 'لاعب';
+    S.name = (els.nameInput.value || '').trim() || t('player');
     els.myNameChip.textContent = S.name;
     try {
       await openCamera();
@@ -1192,7 +1290,7 @@
       els.introErr.hidden = false;
     } finally {
       els.startBtn.disabled = false;
-      els.startBtn.textContent = 'شغّل الكاميرا والعب';
+      els.startBtn.textContent = t('start');
     }
   });
   els.shootBtn.addEventListener('pointerdown', (e) => {
