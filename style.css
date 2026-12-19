@@ -471,3 +471,18 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   .meTitle{font-size:clamp(24px,5vw,40px)}
   #taggedOut .toTitle{font-size:clamp(26px,6vw,48px)}
 }
+
+@media (orientation: landscape){
+  .panel{padding:10px 14px;gap:6px;border-radius:14px}
+  .panel h3{font-size:15px}
+  .panelNote{font-size:11px;line-height:1.35}
+  .btn{padding:8px 12px;font-size:13px}
+  .btn.wide{padding:8px 12px}
+  .btn.primary.big{padding:12px;font-size:15px}
+  .inp{padding:8px 10px;font-size:14px}
+  .meBoard{padding:8px;margin-bottom:8px}
+  .meWins{font-size:26px}
+  .roomCode{font-size:24px;letter-spacing:.18em}
+  .weaponList{grid-template-columns:repeat(4,1fr);gap:6px}
+  .wCard{padding:6px 4px;font-size:12px}
+}
