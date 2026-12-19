@@ -187,7 +187,7 @@
     els.ammo.textContent = S.ammo[w.id];
     els.combo.textContent = '×' + Math.max(1, S.combo);
     els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
-    els.hpNum.textContent = S.hp;
+    els.hpNum.textContent = Math.round(S.hp);
     if (els.oppHpBar) {
       els.oppHpBar.style.width = Math.max(0, Math.min(100, (MATCH.oppHp / MAX_HP) * 100)) + '%';
       els.oppHpNum.textContent = MATCH.oppHp;
@@ -799,7 +799,7 @@
       const cc = centerColor();
       if (cc) {
         S.target = cc;
-        toast('سجّلت اللون اللي في نص الشاشة — اضرب تاني');
+        toast('سجّلت اللون — اضرب تاني');
         blip(900, 'triangle', 0.2, 0.08);
         paintHud();
         return;
@@ -828,7 +828,6 @@
         S.score += dmg * S.combo;
       }
       hitSound(S.combo);
-      popup(w.id === 'bazooka' ? 'انفجار ×' + S.combo : 'إصابة ×' + S.combo, 'hit');
       if (navigator.vibrate) { try { navigator.vibrate([0, 25, 40, 25]); } catch (e) {} }
     } else {
       S.misses++;
