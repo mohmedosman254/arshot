@@ -24,6 +24,9 @@
     mpMsg: $('#mpMsg'), closeRoom: $('#closeRoom'),
     weaponPanel: $('#weaponPanel'), weaponList: $('#weaponList'), closeWeapons: $('#closeWeapons'),
     startBtn: $('#startBtn'), introErr: $('#introErr'),
+    matchTimer: $('#matchTimer'), ammoTotal: $('#ammoTotal'), ammoTicks: $('#ammoTicks'),
+    lowAmmo: $('#lowAmmo'), aimBtn: $('#aimBtn'), menuBtn: $('#menuBtn'), gameMenu: $('#gameMenu'),
+    closeMenu: $('#closeMenu'), settingsBtnGame: $('#settingsBtnGame'), oppScoreChip: $('#oppScoreChip'),
     rHits: $('#rHits'), rMiss: $('#rMiss'), rAcc: $('#rAcc'), rBest: $('#rBest'), rScore: $('#rScore'),
     againBtn: $('#againBtn'), homeBtn: $('#homeBtn'),
   };
@@ -156,8 +159,11 @@
     const scale = Math.max(dw / vw, dh / vh);
     const offX = (vw * scale - dw) / 2;
     const offY = (vh * scale - dh) / 2;
-    const vx = (cx + offX) / scale;
-    const vy = (cy + offY) / scale;
+    const z = (els.game && els.game.classList.contains('aiming')) ? 1.8 : 1;
+    const zx = z === 1 ? cx : (cx - dw / 2) / z + dw / 2;
+    const zy = z === 1 ? cy : (cy - dh / 2) / z + dh / 2;
+    const vx = (zx + offX) / scale;
+    const vy = (zy + offY) / scale;
     const p = Math.max(4, patchPx / scale);
     try {
       sctx.drawImage(v, vx - p / 2, vy - p / 2, p, p, 0, 0, 8, 8);
@@ -181,10 +187,43 @@
       els.oppHpBar.style.width = Math.max(0, Math.min(100, (MATCH.oppHp / MAX_HP) * 100)) + '%';
       els.oppHpNum.textContent = MATCH.oppHp;
     }
-    els.hpBar.style.width = Math.max(0, Math.min(100, (S.hp / MAX_HP) * 100)) + '%';
+    els.hpBar.style.height = Math.max(0, Math.min(100, (S.hp / MAX_HP) * 100)) + '%';
     els.hpBar.classList.toggle('low', S.hp <= 35);
     els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
+    paintAmmo(w);
   }
+  function paintAmmo(w) {
+    const left = Math.max(0, S.ammo[w.id] | 0);
+    const cap = w.ammo;
+    if (els.ammoTotal) els.ammoTotal.textContent = '/' + cap;
+    if (els.ammoTicks) {
+      if (els.ammoTicks.childElementCount !== cap) {
+        els.ammoTicks.innerHTML = '';
+        for (let i = 0; i < cap; i++) els.ammoTicks.appendChild(document.createElement('i'));
+      }
+      const kids = els.ammoTicks.children;
+      for (let i = 0; i < kids.length; i++) {
+        const fromBottom = kids.length - 1 - i;
+        kids[i].className = (fromBottom < left ? 'on' : '') + (fromBottom < 2 ? ' gold' : '');
+      }
+    }
+    const low = left > 0 && left <= Math.max(1, Math.ceil(cap * 0.25));
+    if (els.lowAmmo) els.lowAmmo.hidden = !(low || (left === 0 && !S.reloading));
+  }
+  let matchT0 = 0, matchTimerId = null;
+  function startTimer() {
+    matchT0 = Date.now();
+    if (matchTimerId) clearInterval(matchTimerId);
+    const tick = () => {
+      const t = Math.max(0, Math.floor((Date.now() - matchT0) / 1000));
+      const mm = String(Math.floor(t / 60)).padStart(2, '0');
+      const ss = String(t % 60).padStart(2, '0');
+      if (els.matchTimer) els.matchTimer.textContent = mm + ':' + ss;
+    };
+    tick();
+    matchTimerId = setInterval(tick, 1000);
+  }
+  function stopTimer() { if (matchTimerId) { clearInterval(matchTimerId); matchTimerId = null; } }
   let popupTimer = null;
   function popup(text, kind) {
     els.popup.textContent = text;
@@ -250,6 +289,7 @@
     throw lastErr || new Error('unknown');
   }
   function closeCamera() {
+    stopTimer();
     try { if (S.stream) S.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
     S.stream = null;
     try { els.video.pause(); } catch (e) {}
@@ -686,7 +726,8 @@
     els.mpMsg.className = 'msg small' + (kind ? ' ' + kind : '');
   }
   function mpChip(text) {
-    if (!text) { els.mpChip.hidden = true; els.oppScore.textContent = '—'; return; }
+    if (!text) { els.mpChip.hidden = true; els.oppScore.textContent = '—'; if (els.oppScoreChip) els.oppScoreChip.hidden = true; return; }
+    if (els.oppScoreChip) els.oppScoreChip.hidden = false;
     els.mpChip.hidden = false;
     els.mpChip.textContent = text;
   }
@@ -891,6 +932,7 @@
       startSensors();
       els.intro.hidden = true;
       els.game.hidden = false;
+      startTimer();
       if (!loopOn) { loopOn = true; requestAnimationFrame(loop); }
     } catch (e) {
       els.introErr.textContent = cameraErrorText(e);
@@ -915,6 +957,15 @@
   els.mpBtn.addEventListener('click', () => { els.roomPanel.hidden = false; });
   els.closeRoom.addEventListener('click', () => { els.roomPanel.hidden = true; });
   els.settingsBtn.addEventListener('click', () => { els.settingsPanel.hidden = false; });
+  els.settingsBtnGame.addEventListener('click', () => { els.gameMenu.hidden = true; els.settingsPanel.hidden = false; });
+  els.menuBtn.addEventListener('click', () => { els.gameMenu.hidden = !els.gameMenu.hidden; });
+  els.closeMenu.addEventListener('click', () => { els.gameMenu.hidden = true; });
+  const aimOn = () => { els.game.classList.add('aiming'); els.aimBtn.classList.add('on'); };
+  const aimOff = () => { els.game.classList.remove('aiming'); els.aimBtn.classList.remove('on'); };
+  els.aimBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); aimOn(); });
+  els.aimBtn.addEventListener('pointerup', aimOff);
+  els.aimBtn.addEventListener('pointercancel', aimOff);
+  els.aimBtn.addEventListener('pointerleave', aimOff);
   els.closeSettings.addEventListener('click', () => { els.settingsPanel.hidden = true; });
   function setBreak(secs) {
     const v = Math.max(1, Math.min(60, parseInt(secs, 10) || 5));
@@ -953,6 +1004,7 @@
     placeMarkers();
     els.result.hidden = true;
     els.game.hidden = false;
+    startTimer();
   });
   els.homeBtn.addEventListener('click', () => {
     els.result.hidden = true;
