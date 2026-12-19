@@ -727,7 +727,7 @@
   }
   function mpChip(text) {
     if (!text) { els.mpChip.hidden = true; els.oppScore.textContent = '—'; if (els.oppScoreChip) els.oppScoreChip.hidden = true; return; }
-    if (els.oppScoreChip) els.oppScoreChip.hidden = false;
+
     els.mpChip.hidden = false;
     els.mpChip.textContent = text;
   }
@@ -772,7 +772,7 @@
       if (d.t === 'dmg') {
         S.hp = Math.max(0, S.hp - (d.amt | 0));
         dmgFloat(d.amt | 0, true);
-        if (typeof d.score === 'number') els.oppScore.textContent = d.score;
+        if (typeof d.score === 'number') { els.oppScore.textContent = d.score; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
         paintHud();
         banner('اتضربت من ' + MP.oppName);
         mpSend({ t: 'hp', hp: S.hp });
@@ -784,7 +784,7 @@
         paintHud();
         if (MATCH.oppHp <= 0 && MATCH.state === 'fight') endRound(true);
       }
-      if (d.t === 'hit') { els.oppScore.textContent = d.score | 0; }
+      if (d.t === 'hit') { els.oppScore.textContent = d.score | 0; if (els.oppScoreChip) els.oppScoreChip.hidden = false; }
     });
     conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); els.nameplate.hidden = true; setOppLive(false); });
     conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
