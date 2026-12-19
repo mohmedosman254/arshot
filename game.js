@@ -1,0 +1,657 @@
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const els = {
+    intro: $('#intro'), game: $('#game'), result: $('#result'),
+    video: $('#video'), redflash: $('#redflash'), muzzle: $('#muzzle'),
+    score: $('#score'), ammo: $('#ammo'), combo: $('#combo'), swatch: null,
+    wName: $('#wName'), oppScore: $('#oppScore'), popup: $('#popup'),
+    hitBanner: $('#hitBanner'), mpChip: $('#mpChip'), sensorChip: $('#sensorChip'),
+    hpBar: $('#hpBar'), hpNum: $('#hpNum'), pickupToast: $('#pickupToast'),
+    world: $('#world'), gunWrap: $('#gunWrap'),
+    shootBtn: $('#shootBtn'), captureBtn: $('#captureBtn'), reloadBtn: $('#reloadBtn'),
+    endBtn: $('#endBtn'), mpBtn: $('#mpBtn'),
+    roomPanel: $('#roomPanel'), createRoom: $('#createRoom'), joinRoom: $('#joinRoom'),
+    roomBox: $('#roomBox'), roomCode: $('#roomCode'), codeInput: $('#codeInput'),
+    mpMsg: $('#mpMsg'), closeRoom: $('#closeRoom'),
+    weaponPanel: $('#weaponPanel'), weaponList: $('#weaponList'), closeWeapons: $('#closeWeapons'),
+    startBtn: $('#startBtn'), introErr: $('#introErr'),
+    rHits: $('#rHits'), rMiss: $('#rMiss'), rAcc: $('#rAcc'), rBest: $('#rBest'), rScore: $('#rScore'),
+    againBtn: $('#againBtn'), homeBtn: $('#homeBtn'),
+  };
+
+  const HIT_TOLERANCE = 32;      // CIE76 deltaE
+  const WEAPONS = [
+    { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 10, reload: 1100, gain: 10 },
+    { id: 'smg',     name: 'رشاش',  rate: 120, ammo: 30, dmg: 6,  reload: 1400, gain: 6  },
+    { id: 'sniper',  name: 'سنيبر', rate: 1250, ammo: 5, dmg: 30, reload: 1700, gain: 30 },
+    { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 40, reload: 1900, gain: 40 },
+  ];
+
+  const S = {
+    hp: 100, score: 0, hits: 0, misses: 0, combo: 0, bestCombo: 0,
+    target: null, stream: null, reloading: false, name: 'لاعب',
+    weapon: 'pistol', level: 0, ammo: {}, lastShot: 0, cooldown: false,
+    markers: [], yaw: 0, pitch: 0, haveSensor: false,
+  };
+  WEAPONS.forEach((w) => { S.ammo[w.id] = w.ammo; });
+  const weaponOf = (id) => WEAPONS.find((w) => w.id === id) || WEAPONS[0];
+  const curWeapon = () => weaponOf(S.weapon);
+  const dmgOf = (w) => Math.round(w.dmg * (1 + S.level * 0.35));
+
+  /* ---------- صوت ---------- */
+  let ac = null;
+  function actx() {
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      ac = new C();
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  let noise = null;
+  function noiseBuf(c) {
+    if (noise) return noise;
+    const len = Math.floor(c.sampleRate * 0.3);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    noise = buf;
+    return buf;
+  }
+  function env(c, peak, dur) {
+    const g = c.createGain();
+    g.gain.setValueAtTime(peak, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + dur);
+    return g;
+  }
+  function shotSound(kind) {
+    const c = actx(); if (!c) return;
+    const heavy = kind === 'bazooka' || kind === 'sniper';
+    const src = c.createBufferSource(); src.buffer = noiseBuf(c);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = kind === 'smg' ? 2600 : kind === 'sniper' ? 1200 : 1800;
+    const g = env(c, kind === 'smg' ? 0.5 : 0.9, heavy ? 0.3 : 0.16);
+    src.connect(lp); lp.connect(g); g.connect(c.destination);
+    src.start(); src.stop(c.currentTime + 0.34);
+    const o = c.createOscillator(); o.type = 'sine';
+    const f0 = kind === 'bazooka' ? 90 : kind === 'sniper' ? 120 : 150;
+    o.frequency.setValueAtTime(f0, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40, c.currentTime + 0.22);
+    const og = env(c, heavy ? 0.9 : 0.6, 0.26);
+    o.connect(og); og.connect(c.destination);
+    o.start(); o.stop(c.currentTime + 0.3);
+  }
+  function blip(freq, type, peak, dur) {
+    const c = actx(); if (!c) return;
+    const o = c.createOscillator(); o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    const g = env(c, peak || 0.3, dur || 0.16);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + (dur || 0.16) + 0.02);
+  }
+  function hitSound(step) {
+    const c = actx(); if (!c) return;
+    const base = 760 + Math.min(step, 5) * 90;
+    [0, 0.09].forEach((t, i) => {
+      const o = c.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(base * (i ? 1.5 : 1), c.currentTime + t);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, c.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.35, c.currentTime + t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, c.currentTime + t + 0.18);
+      o.connect(g); g.connect(c.destination);
+      o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.2);
+    });
+  }
+  function missSound() {
+    const c = actx(); if (!c) return;
+    const o = c.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(170, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(90, c.currentTime + 0.12);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const g = env(c, 0.28, 0.14);
+    o.connect(lp); lp.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + 0.16);
+  }
+
+  /* ---------- ألوان ---------- */
+  function srgb(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function rgb2lab(rgb) {
+    const r = srgb(rgb[0]), g = srgb(rgb[1]), b = srgb(rgb[2]);
+    let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+    let y = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 1.0;
+    let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  function deltaE(a, b) {
+    const A = rgb2lab(a), B = rgb2lab(b);
+    return Math.sqrt((A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2 + (A[2] - B[2]) ** 2);
+  }
+
+  /* ---------- سحب اللون ---------- */
+  const samp = $('#sample');
+  const sctx = samp.getContext('2d', { willReadFrequently: true });
+  function sampleAt(cx, cy, patchPx) {
+    const v = els.video;
+    const vw = v.videoWidth, vh = v.videoHeight;
+    if (!vw || !vh) return null;
+    const dw = window.innerWidth, dh = window.innerHeight;
+    const scale = Math.max(dw / vw, dh / vh);
+    const offX = (vw * scale - dw) / 2;
+    const offY = (vh * scale - dh) / 2;
+    const vx = (cx + offX) / scale;
+    const vy = (cy + offY) / scale;
+    const p = Math.max(4, patchPx / scale);
+    try {
+      sctx.drawImage(v, vx - p / 2, vy - p / 2, p, p, 0, 0, 8, 8);
+      const d = sctx.getImageData(0, 0, 8, 8).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      return [r / n, g / n, b / n];
+    } catch (e) { return null; }
+  }
+  const centerColor = () => sampleAt(window.innerWidth / 2, window.innerHeight / 2, 30);
+
+  /* ---------- HUD ---------- */
+  function paintHud() {
+    const w = curWeapon();
+    els.score.textContent = S.score;
+    els.ammo.textContent = S.reloading ? '…' : S.ammo[w.id];
+    els.combo.textContent = '×' + Math.max(1, S.combo);
+    els.wName.textContent = w.name + (S.level ? ' +' + S.level : '');
+    els.hpNum.textContent = S.hp;
+    els.hpBar.style.width = Math.max(0, Math.min(100, S.hp)) + '%';
+    els.hpBar.classList.toggle('low', S.hp <= 35);
+    els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
+  }
+  let popupTimer = null;
+  function popup(text, kind) {
+    els.popup.textContent = text;
+    els.popup.className = '';
+    void els.popup.offsetWidth;
+    els.popup.className = kind;
+    clearTimeout(popupTimer);
+    popupTimer = setTimeout(() => { els.popup.className = ''; }, 600);
+  }
+  let bannerTimer = null;
+  function banner(text) {
+    els.hitBanner.textContent = text;
+    els.hitBanner.classList.remove('on');
+    void els.hitBanner.offsetWidth;
+    els.hitBanner.classList.add('on');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => els.hitBanner.classList.remove('on'), 1600);
+  }
+  let toastTimer = null;
+  function toast(text) {
+    els.pickupToast.textContent = text;
+    els.pickupToast.classList.remove('on');
+    void els.pickupToast.offsetWidth;
+    els.pickupToast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.pickupToast.classList.remove('on'), 1300);
+  }
+
+  /* ---------- الكاميرا ---------- */
+  async function openCamera() {
+    if (!window.isSecureContext) throw new Error('insecure');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+    const tries = [
+      { video: { facingMode: { exact: 'environment' } }, audio: false },
+      { video: { facingMode: 'environment' }, audio: false },
+      { video: true, audio: false },
+    ];
+    let lastErr = null;
+    for (const c of tries) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(c);
+        S.stream = stream;
+        els.video.srcObject = stream;
+        await new Promise((res) => {
+          if (els.video.readyState >= 1) return res();
+          els.video.onloadedmetadata = res;
+        });
+        await els.video.play().catch(() => {});
+        return stream;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('unknown');
+  }
+  function cameraErrorText(e) {
+    const n = e && e.name ? e.name : '';
+    if (e && e.message === 'insecure')
+      return 'الصفحة لازم تتفتح على https عشان المتصفح يسمح بالكاميرا. افتح اللينك اللي بيبدأ بـ https://';
+    if (e && e.message === 'unsupported')
+      return 'المتصفح ده مش بيدعم الكاميرا من الصفحة. جرّب تفتح اللينك في كروم.';
+    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
+      return 'المتصفح رفض إذن الكاميرا. دوس على أيقونة القفل اللي جنب اللينك → أذونات → الكاميرا → سماح، وبعدين اعمل تحديث للصفحة.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError')
+      return 'مفيش كاميرا متاحة على الجهاز، أو الكاميرا الخلفية مش موجودة.';
+    if (n === 'NotReadableError' || n === 'TrackStartError')
+      return 'الكاميرا مشغولة بتطبيق تاني. اقفل أي تطبيق بيستخدم الكاميرا وجرّب تاني.';
+    return 'حصلت مشكلة في فتح الكاميرا: ' + (n || 'خطأ غير معروف') + '. جرّب تعمل تحديث للصفحة.';
+  }
+
+  /* ---------- شكل السلاح ---------- */
+  const GUN_STYLE = 'fill="rgba(16,20,24,.95)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+  function gunSvg(id) {
+    const col = id === 'smg' ? '#00e5ff' : id === 'sniper' ? '#ffd400' : id === 'bazooka' ? '#ff7a00' : '#39ff14';
+    let body = '';
+    if (id === 'smg') {
+      body = '<rect x="20" y="40" width="168" height="26" rx="6"/><rect x="150" y="66" width="22" height="48" rx="4"/>' +
+        '<path d="M58 66 h32 l-8 50 H48 Z"/><path d="M102 66 v9 a16 16 0 0 0 30 0 V66" fill="none"/>' +
+        '<rect x="6" y="44" width="16" height="18" rx="3"/><rect x="188" y="44" width="34" height="12" rx="4"/>';
+    } else if (id === 'sniper') {
+      body = '<rect x="14" y="54" width="150" height="18" rx="4"/><rect x="164" y="58" width="88" height="8" rx="3"/>' +
+        '<rect x="64" y="30" width="76" height="16" rx="7"/><circle cx="70" cy="38" r="10"/><circle cx="134" cy="38" r="10"/>' +
+        '<path d="M58 72 h28 l-8 50 H48 Z"/><path d="M94 72 v8 a14 14 0 0 0 26 0 V72" fill="none"/>' +
+        '<rect x="6" y="46" width="12" height="34" rx="4"/>';
+    } else if (id === 'bazooka') {
+      body = '<rect x="12" y="32" width="188" height="36" rx="18"/><rect x="198" y="22" width="28" height="54" rx="10"/>' +
+        '<path d="M84 66 h34 l-10 56 H72 Z"/><path d="M128 66 v8 a14 14 0 0 0 26 0 V66" fill="none"/>';
+    } else {
+      body = '<rect x="28" y="34" width="152" height="26" rx="6"/><rect x="180" y="40" width="16" height="14" rx="3"/>' +
+        '<rect x="168" y="24" width="8" height="10" rx="2" fill="' + col + '" stroke="none"/>' +
+        '<rect x="40" y="24" width="14" height="10" rx="2" fill="' + col + '" stroke="none"/>' +
+        '<path d="M60 60 h36 l-8 64 H42 Z"/><path d="M104 60 v10 a17 17 0 0 0 34 0 V60" fill="none"/>';
+    }
+    return '<svg viewBox="0 0 240 150" aria-hidden="true"><g ' + GUN_STYLE + ' stroke="' + col + '">' + body + '</g></svg>';
+  }
+  function paintGun() {
+    els.gunWrap.innerHTML = gunSvg(S.weapon);
+  }
+
+  /* ---------- عناصر العالم ---------- */
+  const FOV_H = 62;
+  let sensorYaw = 0, sensorPitch = 0, dragYaw = 0, dragPitch = 0, dragging = false, lastX = 0, lastY = 0;
+
+  function placeMarkers() {
+    els.world.innerHTML = '';
+    S.markers = [];
+    const kinds = ['weapon', 'weapon', 'upgrade', 'health', 'weapon', 'health'];
+    kinds.forEach((kind, i) => {
+      const el = document.createElement('div');
+      el.className = 'marker ' + kind;
+      const icon = kind === 'health'
+        ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 21s-7-4.6-7-9.4A4.6 4.6 0 0 1 12 8a4.6 4.6 0 0 1 7 3.6C19 16.4 12 21 12 21z" fill="currentColor"/></svg>'
+        : kind === 'upgrade'
+        ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 3l8 14H4z" fill="currentColor"/><rect x="10" y="18" width="4" height="3" fill="currentColor"/></svg>'
+        : '<svg width="32" height="32" viewBox="0 0 32 32"><path d="M2 13h21v6h-9l-3 7H7l2-7H2z" fill="currentColor"/><rect x="23" y="11" width="7" height="4" fill="currentColor"/></svg>';
+      const lbl = kind === 'health' ? 'صحة' : kind === 'upgrade' ? 'ترقية' : 'سلاح';
+      el.innerHTML = '<div class="box">' + icon + '</div><div class="lbl">' + lbl + '</div>';
+      els.world.appendChild(el);
+      S.markers.push({
+        kind, el, dead: false, hot: false,
+        yaw: (i * 58 + 26) % 360,
+        pitch: i % 2 ? 7 : -5,
+        dist: 0.55 + ((i * 7) % 5) / 12,
+      });
+    });
+  }
+  function renderMarkers() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const degPerPx = FOV_H / W;
+    S.markers.forEach((m) => {
+      if (m.dead) { m.el.style.display = 'none'; m.hot = false; return; }
+      const dy = ((m.yaw - S.yaw + 540) % 360) - 180;
+      const x = W / 2 + dy / degPerPx;
+      const y = H / 2 - (m.pitch - S.pitch) * (H / 70);
+      const scale = 0.7 + m.dist * 0.6;
+      m.el.style.left = x + 'px';
+      m.el.style.top = y + 'px';
+      m.el.style.transform = 'translate(-50%,-50%) scale(' + scale.toFixed(2) + ')';
+      m.el.style.opacity = Math.abs(dy) > 75 ? '0.22' : '1';
+      m.hot = Math.abs(dy / degPerPx) < 46 && Math.abs(y - H / 2) < 62;
+      m.el.classList.toggle('hot', m.hot);
+    });
+  }
+  function loop() {
+    S.yaw = (sensorYaw + dragYaw + 720) % 360;
+    S.pitch = Math.max(-30, Math.min(30, sensorPitch + dragPitch));
+    renderMarkers();
+    requestAnimationFrame(loop);
+  }
+
+  function startSensors() {
+    const handler = (e) => {
+      const alpha = (e.webkitCompassHeading != null) ? e.webkitCompassHeading : e.alpha;
+      if (alpha == null) return;
+      S.haveSensor = true;
+      els.sensorChip.hidden = true;
+      sensorYaw = (e.webkitCompassHeading != null) ? e.webkitCompassHeading : (360 - alpha);
+      sensorPitch = Math.max(-30, Math.min(30, (e.beta || 60) - 60));
+    };
+    window.addEventListener('deviceorientationabsolute', handler, true);
+    window.addEventListener('deviceorientation', handler, true);
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().catch(() => {});
+    }
+    setTimeout(() => {
+      if (!S.haveSensor) {
+        els.sensorChip.hidden = false;
+        els.sensorChip.textContent = 'الحساسات مش متاحة — اسحب بإصبعك على الشاشة تلف حوالين نفسك';
+      }
+    }, 2500);
+  }
+  els.game.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, input, .panel')) return;
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    dragYaw += (e.clientX - lastX) * 0.22;
+    dragPitch = Math.max(-35, Math.min(35, dragPitch - (e.clientY - lastY) * 0.18));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointercancel', () => { dragging = false; });
+
+  function collect(m) {
+    m.dead = true;
+    m.el.style.display = 'none';
+    setTimeout(() => {
+      m.dead = false;
+      m.yaw = (m.yaw + 97) % 360;
+      m.pitch = (Math.random() * 16) - 8;
+    }, 15000);
+    blip(880, 'square', 0.25, 0.1);
+    if (m.kind === 'weapon') {
+      openWeapons();
+    } else if (m.kind === 'upgrade') {
+      upgradeWeapon();
+    } else {
+      S.hp = Math.min(100, S.hp + 30);
+      toast('صحة +30');
+      paintHud();
+    }
+  }
+  function upgradeWeapon() {
+    const idx = WEAPONS.findIndex((w) => w.id === S.weapon);
+    if (idx < WEAPONS.length - 1) {
+      S.weapon = WEAPONS[idx + 1].id;
+      S.ammo[S.weapon] = weaponOf(S.weapon).ammo;
+      toast('ترقية! بقت ' + weaponOf(S.weapon).name);
+    } else {
+      S.level = Math.min(3, S.level + 1);
+      S.ammo[S.weapon] = weaponOf(S.weapon).ammo;
+      toast('ترقية! قوة أعلى +' + S.level);
+    }
+    paintGun();
+    paintHud();
+    mpSend({ t: 'state', weapon: S.weapon, level: S.level });
+  }
+
+  /* ---------- الضرب ---------- */
+  function fireFx(w) {
+    shotSound(w.id);
+    els.redflash.classList.add('on');
+    setTimeout(() => els.redflash.classList.remove('on'), 90);
+    els.muzzle.classList.remove('on');
+    void els.muzzle.offsetWidth;
+    els.muzzle.classList.add('on');
+    els.game.classList.remove('shake');
+    void els.game.offsetWidth;
+    els.game.classList.add('shake');
+    setTimeout(() => els.game.classList.remove('shake'), 260);
+    if (navigator.vibrate) { try { navigator.vibrate(w.id === 'bazooka' ? 45 : 22); } catch (e) {} }
+  }
+
+  function fire() {
+    const w = curWeapon();
+    const now = performance.now();
+    if (S.reloading) return;
+    if (S.ammo[w.id] <= 0) { popup('الذخيرة خلصت', 'miss'); return; }
+    if (now - S.lastShot < w.rate) return;
+    S.lastShot = now;
+    S.ammo[w.id]--;
+    fireFx(w);
+    const marker = S.markers.find((m) => !m.dead && m.hot);
+    if (marker) { collect(marker); paintHud(); return; }
+    if (!S.target) { popup('سجّل لون الهدف الأول', 'miss'); paintHud(); return; }
+    const c = centerColor();
+    if (!c) { popup('مش شايف الكاميرا', 'miss'); paintHud(); return; }
+    if (deltaE(c, S.target) <= HIT_TOLERANCE) {
+      S.hits++;
+      S.combo = Math.min(S.combo + 1, 9);
+      S.bestCombo = Math.max(S.bestCombo, S.combo);
+      S.score += w.gain * S.combo;
+      hitSound(S.combo);
+      popup(w.id === 'bazooka' ? 'انفجار ×' + S.combo : 'إصابة ×' + S.combo, 'hit');
+      if (navigator.vibrate) { try { navigator.vibrate([0, 25, 40, 25]); } catch (e) {} }
+      mpSend({ t: 'hit', score: S.score, combo: S.combo });
+    } else {
+      S.misses++;
+      S.combo = 0;
+      missSound();
+      popup('خابت', 'miss');
+    }
+    paintHud();
+  }
+
+  function capture() {
+    const c = centerColor();
+    if (!c) { popup('مش شايف الكاميرا', 'miss'); return; }
+    S.target = c;
+    popup('تم تسجيل اللون', 'hit');
+    hitSound(1);
+  }
+
+  function reload() {
+    const w = curWeapon();
+    if (S.reloading || S.ammo[w.id] >= w.ammo) return;
+    S.reloading = true;
+    paintHud();
+    setTimeout(() => {
+      S.ammo[w.id] = w.ammo;
+      S.reloading = false;
+      paintHud();
+      popup('تمت التعبئة', 'hit');
+    }, w.reload);
+  }
+
+  /* ---------- شاشة اختيار السلاح ---------- */
+  let autoFire = null;
+  function buildWeaponList() {
+    els.weaponList.innerHTML = '';
+    WEAPONS.forEach((w) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wCard' + (w.id === S.weapon ? ' sel' : '');
+      b.innerHTML = '<span>' + w.name + '</span><small>قوة ' + dmgOf(w) + ' · ' + w.ammo + ' طلقة</small>';
+      b.addEventListener('click', () => {
+        S.weapon = w.id;
+        S.ammo[w.id] = w.ammo;
+        S.level = 0;
+        paintGun();
+        paintHud();
+        els.weaponPanel.hidden = true;
+        toast('معاك ' + w.name);
+        mpSend({ t: 'state', weapon: S.weapon, level: S.level });
+      });
+      els.weaponList.appendChild(b);
+    });
+  }
+  function openWeapons() {
+    buildWeaponList();
+    els.weaponPanel.hidden = false;
+    popup('اختار سلاحك', 'hit');
+  }
+
+  /* ---------- اللعب مع صاحبك ---------- */
+  const MP = { peer: null, conn: null, code: null, oppName: 'صاحبك' };
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  function mpMsg(text, kind) {
+    els.mpMsg.textContent = text;
+    els.mpMsg.className = 'msg small' + (kind ? ' ' + kind : '');
+  }
+  function mpChip(text) {
+    if (!text) { els.mpChip.hidden = true; els.oppScore.textContent = '—'; return; }
+    els.mpChip.hidden = false;
+    els.mpChip.textContent = text;
+  }
+  function newCode() {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return s;
+  }
+  function mpSend(obj) {
+    if (MP.conn && MP.conn.open) { try { MP.conn.send(obj); } catch (e) {} }
+  }
+  function mpReset() {
+    try { if (MP.conn) MP.conn.close(); } catch (e) {}
+    try { if (MP.peer) MP.peer.destroy(); } catch (e) {}
+    MP.conn = null; MP.peer = null; MP.code = null;
+    mpChip('');
+  }
+  function bindConn(conn) {
+    MP.conn = conn;
+    conn.on('open', () => {
+      mpMsg('متصل ✓', 'ok');
+      mpChip('متصل');
+      mpSend({ t: 'hi', name: S.name, weapon: S.weapon });
+    });
+    conn.on('data', (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (d.t === 'hi') {
+        MP.oppName = d.name || 'صاحبك';
+        mpChip('مع ' + MP.oppName);
+        mpMsg('متصل بـ ' + MP.oppName, 'ok');
+      }
+      if (d.t === 'state') mpChip('مع ' + MP.oppName + ' · ' + weaponOf(d.weapon).name);
+      if (d.t === 'hit') {
+        els.oppScore.textContent = d.score | 0;
+        S.hp = Math.max(0, S.hp - 10);
+        paintHud();
+        banner('اتضربت من ' + MP.oppName);
+        if (navigator.vibrate) { try { navigator.vibrate([0, 60, 50, 60]); } catch (e) {} }
+      }
+    });
+    conn.on('close', () => { mpMsg('صاحبك خرج من الروم', 'bad'); mpChip(''); });
+    conn.on('error', () => mpMsg('حصلت مشكلة في الاتصال', 'bad'));
+  }
+  function peerLibReady() {
+    if (typeof Peer !== 'undefined') return true;
+    mpMsg('مكتبة الاتصال مش محمّلة. اتأكد من النت وجرّب تاني.', 'bad');
+    return false;
+  }
+  function hostRoom() {
+    if (!peerLibReady()) return;
+    mpReset();
+    els.roomBox.hidden = true;
+    mpMsg('بجهّز الروم…');
+    const code = newCode();
+    const p = new Peer('arshot-' + code, { debug: 0 });
+    MP.peer = p;
+    p.on('open', () => {
+      MP.code = code;
+      els.roomCode.textContent = code;
+      els.roomBox.hidden = false;
+      mpMsg('الكود جاهز — ابعتوه لصاحبك', 'ok');
+    });
+    p.on('connection', (c) => bindConn(c));
+    p.on('error', (e) => {
+      if (e.type === 'unavailable-id') { mpMsg('الكود محجوز، بجرّب كود تاني…'); setTimeout(hostRoom, 500); }
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
+        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
+      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+    });
+  }
+  function joinRoom() {
+    if (!peerLibReady()) return;
+    const code = (els.codeInput.value || '').toUpperCase().replace(/[^A-Z]/g, '');
+    els.codeInput.value = code;
+    if (code.length !== 4) { mpMsg('الكود ٤ حروف.', 'bad'); return; }
+    mpReset();
+    mpMsg('بدور على الروم…');
+    const p = new Peer({ debug: 0 });
+    MP.peer = p;
+    p.on('open', () => {
+      const c = p.connect('arshot-' + code, { reliable: true });
+      bindConn(c);
+      c.on('error', () => mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad'));
+    });
+    p.on('error', (e) => {
+      if (e.type === 'peer-unavailable') mpMsg('مفيش روم بالكود ده. اتأكد من الكود.', 'bad');
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error')
+        mpMsg('مش قادر أوصل بسيرفر الاتصال. جرّب نت تاني.', 'bad');
+      else mpMsg('خطأ في الاتصال: ' + e.type, 'bad');
+    });
+  }
+
+  /* ---------- الشاشات ---------- */
+  function resetGame() {
+    S.score = 0; S.hits = 0; S.misses = 0; S.combo = 0; S.bestCombo = 0;
+    S.hp = 100; S.level = 0; S.weapon = 'pistol'; S.reloading = false; S.lastShot = 0;
+    WEAPONS.forEach((w) => { S.ammo[w.id] = w.ammo; });
+    paintGun();
+    paintHud();
+  }
+  els.startBtn.addEventListener('click', async () => {
+    els.introErr.hidden = true;
+    els.startBtn.disabled = true;
+    els.startBtn.textContent = 'بيفتح الكاميرا…';
+    actx();
+    try {
+      await openCamera();
+      resetGame();
+      placeMarkers();
+      startSensors();
+      els.intro.hidden = true;
+      els.game.hidden = false;
+      if (!S.looping) { S.looping = true; requestAnimationFrame(loop); }
+    } catch (e) {
+      els.introErr.textContent = cameraErrorText(e);
+      els.introErr.hidden = false;
+    } finally {
+      els.startBtn.disabled = false;
+      els.startBtn.textContent = 'شغّل الكاميرا والعب';
+    }
+  });
+  els.shootBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    fire();
+    clearInterval(autoFire);
+    const w = curWeapon();
+    if (w.rate < 300) autoFire = setInterval(fire, w.rate);
+  });
+  window.addEventListener('pointerup', () => { clearInterval(autoFire); autoFire = null; });
+  window.addEventListener('pointercancel', () => { clearInterval(autoFire); autoFire = null; });
+  els.captureBtn.addEventListener('click', capture);
+  els.reloadBtn.addEventListener('click', reload);
+  els.closeWeapons.addEventListener('click', () => { els.weaponPanel.hidden = true; });
+  els.mpBtn.addEventListener('click', () => { els.roomPanel.hidden = false; });
+  els.closeRoom.addEventListener('click', () => { els.roomPanel.hidden = true; });
+  els.createRoom.addEventListener('click', hostRoom);
+  els.joinRoom.addEventListener('click', joinRoom);
+  els.endBtn.addEventListener('click', () => {
+    const total = S.hits + S.misses;
+    els.rHits.textContent = S.hits;
+    els.rMiss.textContent = S.misses;
+    els.rAcc.textContent = (total ? Math.round((S.hits / total) * 100) : 0) + '%';
+    els.rBest.textContent = '×' + Math.max(1, S.bestCombo);
+    els.rScore.textContent = S.score;
+    els.game.hidden = true;
+    els.result.hidden = false;
+  });
+  els.againBtn.addEventListener('click', () => {
+    resetGame();
+    placeMarkers();
+    els.result.hidden = true;
+    els.game.hidden = false;
+  });
+  els.homeBtn.addEventListener('click', () => {
+    els.result.hidden = true;
+    els.intro.hidden = false;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !els.game.hidden) { e.preventDefault(); fire(); }
+  });
+  window.__arshot = { S, MP, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers,
+    setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; } };
+})();
