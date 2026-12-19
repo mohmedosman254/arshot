@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>AR شوت — لعبة الكاميرا</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23000%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%229%22 fill=%22none%22 stroke=%22%2339ff14%22 stroke-width=%223%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%222%22 fill=%22%23ff2b3d%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- شاشة البداية / الروم -->
+<section id="intro" class="screen">
+  <h1>AR شوت</h1>
+  <p class="sub">صوّب على أي حاجة لونها زي لون الهدف واضرب</p>
+
+  <label class="lbl" for="nameInput">اسمك (اختياري)</label>
+  <input id="nameInput" class="inp" type="text" maxlength="12" placeholder="لاعب" autocomplete="off">
+
+  <button id="createRoom" class="btn ghost">اعمل روم</button>
+  <div id="roomBox" class="room" hidden>
+    <span class="roomLbl">كود الروم</span>
+    <span id="roomCode" class="roomCode">----</span>
+  </div>
+
+  <div class="joinRow">
+    <input id="codeInput" class="inp code" type="text" maxlength="4" placeholder="كود" autocomplete="off" inputmode="latin">
+    <button id="joinRoom" class="btn ghost">ادخل</button>
+  </div>
+
+  <p id="roomMsg" class="msg small"></p>
+
+  <button id="startBtn" class="btn primary big">شغّل الكاميرا</button>
+  <p id="introErr" class="err" hidden></p>
+  <p class="tiny">كل حاجة على تليفونك. مفيش تسجيل ومفيش رفع صور.</p>
+</section>
+
+<!-- اللعب -->
+<section id="game" hidden>
+  <video id="video" playsinline autoplay muted></video>
+  <div id="redflash"></div>
+  <div id="muzzle"></div>
+
+  <header id="hud">
+    <div class="hudItem"><span class="hudLbl">نقاط</span><b id="score">0</b></div>
+    <div class="hudItem"><span class="hudLbl">ذخيرة</span><b id="ammo">12</b></div>
+    <div class="hudItem"><span class="hudLbl">كومبو</span><b id="combo">×1</b></div>
+    <div class="hudItem"><span class="hudLbl">الهدف</span><i id="swatch" class="swatch"></i></div>
+  </header>
+
+  <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+  <div id="popup"></div>
+
+  <svg id="gun" viewBox="0 0 200 130" aria-hidden="true">
+    <g fill="rgba(16,20,24,.94)" stroke="#39ff14" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="26" y="28" width="148" height="30" rx="8"/>
+      <path d="M54 58 h36 l-16 56 H36 Z"/>
+      <path d="M100 58 v12 a16 16 0 0 0 32 0 V58" fill="none"/>
+    </g>
+    <rect x="152" y="36" width="22" height="9" rx="3" fill="#39ff14"/>
+  </svg>
+
+  <div id="controls">
+    <button id="captureBtn" class="btn small ghost">سجّل لون الهدف</button>
+    <button id="shootBtn" class="btn shoot">اضرب</button>
+    <button id="reloadBtn" class="btn small ghost">تعبئة</button>
+  </div>
+
+  <button id="endBtn" class="btn link">إنهاء</button>
+</section>
+
+<!-- النتيجة -->
+<section id="result" class="screen" hidden>
+  <h2>النتيجة</h2>
+  <div class="stats">
+    <div><span>إصابات</span><b id="rHits">0</b></div>
+    <div><span>خايب</span><b id="rMiss">0</b></div>
+    <div><span>الدقة</span><b id="rAcc">0%</b></div>
+    <div><span>أعلى كومبو</span><b id="rBest">×1</b></div>
+    <div><span>النقاط</span><b id="rScore">0</b></div>
+  </div>
+  <button id="againBtn" class="btn primary big">العب تاني</button>
+  <button id="homeBtn" class="btn ghost">الرئيسية</button>
+</section>
+
+<canvas id="sample" width="8" height="8" hidden></canvas>
+<script src="app.js"></script>
+</body>
+</html>
