@@ -109,10 +109,10 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .btn.chip{padding:7px 12px;font-size:12px;border-radius:11px;background:rgba(0,0,0,.62);
   border:1px solid #2a3338;color:#9fb0b8;text-decoration:none;font-weight:600}
 #mpBtn{color:var(--cyan);border-color:#0c4b55}
-#mpChip{position:absolute;top:calc(80px + env(safe-area-inset-top));right:10px;
+#mpChip{position:absolute;top:calc(104px + env(safe-area-inset-top));right:10px;
   padding:7px 12px;border-radius:11px;background:rgba(0,0,0,.62);
   border:1px solid #0c4b55;color:var(--cyan);font-size:12px;font-weight:700}
-#hitBanner{position:absolute;left:0;right:0;top:calc(215px + env(safe-area-inset-top));
+#hitBanner{position:absolute;left:0;right:0;top:calc(230px + env(safe-area-inset-top));
   text-align:center;font-size:26px;font-weight:800;color:var(--red);
   text-shadow:0 0 20px rgba(255,43,61,.85);opacity:0;pointer-events:none}
 #hitBanner.on{animation:pump 1.5s ease-out}
@@ -172,3 +172,31 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .wCard small{font-weight:500;font-size:10px;color:#8fa0a8}
 .wCard.sel{border-color:var(--neon);color:var(--neon);box-shadow:0 0 18px rgba(57,255,20,.3)}
+
+/* ===== المرحلة ٣: ماتش وجولات ===== */
+#oppHpWrap{position:absolute;top:calc(80px + env(safe-area-inset-top));right:12px;width:42%;
+  height:8px;background:#00000080;border-radius:6px;overflow:hidden;pointer-events:none}
+#oppHpBar{height:100%;width:100%;background:linear-gradient(90deg,#ff2b3d,#ff7a3d);transition:width .2s}
+.oppLbl{position:absolute;right:0;top:-15px;font-size:10px;color:#ff9aa2}
+#oppHpNum{position:absolute;left:4px;top:-15px;font-size:10px;color:#ff9aa2}
+#roundBanner{position:absolute;left:0;right:0;top:calc(142px + env(safe-area-inset-top));
+  text-align:center;font-size:15px;font-weight:800;color:var(--yellow);
+  text-shadow:0 0 14px rgba(255,212,0,.7);pointer-events:none}
+
+#reScore,#meScore{direction:ltr;font-variant-numeric:tabular-nums}
+
+/* ===== المرحلة ٣ب: أرقام ضرر، اسم، إعدادات ===== */
+#myNameChip{position:absolute;top:calc(96px + env(safe-area-inset-top));left:12px;
+  font-size:12px;font-weight:700;color:var(--cyan);background:rgba(0,0,0,.55);
+  padding:3px 10px;border-radius:9px;pointer-events:none}
+#dmgLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dmgNum{position:absolute;font-size:26px;font-weight:800;color:#ffd400;
+  text-shadow:0 0 12px rgba(255,120,0,.9);animation:dmgUp 1s ease-out forwards;white-space:nowrap}
+.dmgNum.hurt{color:#ff5a6a;text-shadow:0 0 12px rgba(255,43,61,.9)}
+@keyframes dmgUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  20%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}
+  100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.bigTitle{font-size:44px!important}
+.breakOpts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.brk.sel{background:var(--neon);color:#04160a;border-color:var(--neon)}
+#breakInput{max-width:110px}
