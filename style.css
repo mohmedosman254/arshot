@@ -386,12 +386,13 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   transition:opacity .38s ease-out}
 #vignette.pulse{transition:opacity .06s ease-in}
 #taggedOut{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 50% 45%, rgba(120,0,10,.55), rgba(0,0,0,.88) 75%);
+  background:radial-gradient(circle at 50% 45%, rgba(150,0,14,.85) 0%, rgba(0,0,0,.97) 68%), #000;
   opacity:0;transition:opacity .18s ease}
 #taggedOut.on{opacity:1}
 #taggedOut .toInner{text-align:center;padding:18px}
-#taggedOut .toTitle{font-size:clamp(30px,10vw,52px);font-weight:900;color:#ff2b3d;letter-spacing:.06em;
-  direction:ltr;text-shadow:0 0 26px rgba(255,43,61,.9)}
+#taggedOut .toTitle{font-size:clamp(32px,11vw,56px);font-weight:900;color:#ff2b3d;letter-spacing:.06em;
+  direction:ltr;text-shadow:0 0 26px rgba(255,43,61,.95);animation:toIn .22s ease-out}
+@keyframes toIn{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
 #taggedOut .toSub{margin:10px 0 0;font-size:14px;color:#ffd9dd}
 
 /* بيعالج نفسه */
