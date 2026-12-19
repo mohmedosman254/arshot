@@ -153,7 +153,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   35%{transform:translate(6px,10px) rotate(-2.4deg)}
   100%{transform:translate(0,0) rotate(0)}}
 #world{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.marker{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;
+.marker{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;
   align-items:center;gap:2px;will-change:transform,left,top}
 .marker .box{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;
   justify-content:center;font-size:24px;font-weight:800;border:3px solid currentColor;
@@ -165,7 +165,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .marker.health{color:#39ff14}
 .marker.hot .box{transform:scale(1.12)}
 .marker.hot .lbl{color:var(--yellow)}
-#pickupToast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+#pickupToast{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);
   font-size:22px;font-weight:800;color:var(--yellow);opacity:0;pointer-events:none;
   text-shadow:0 0 18px rgba(255,212,0,.8);white-space:nowrap}
 #pickupToast.on{animation:pump 1.2s ease-out}
@@ -216,7 +216,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   background:#ff5a6a88;transform:translateX(-50%)}
 
 /* ===== مجسم الخصم في المشهد ===== */
-.oppFig{position:absolute;transform-origin:50% 100%;will-change:transform,opacity;
+.oppFig{position:absolute;z-index:4;transform-origin:50% 100%;will-change:transform,opacity;
   display:flex;flex-direction:column;align-items:center;pointer-events:none;
   filter:drop-shadow(0 0 12px rgba(255,43,61,.45))}
 .oppFig .oppBody{width:120px;height:240px;display:block}
