@@ -455,8 +455,8 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   #shootBtn{right:calc(var(--safeR) + 14px);bottom:calc(var(--safeB) + 10px);width:76px;height:76px;font-size:12px}
   #reloadBtnHud{right:calc(var(--safeR) + 100px);bottom:calc(var(--safeB) + 20px);width:56px;height:56px;font-size:9px}
   #gunWrap.w-big{display:flex;direction:ltr;justify-content:flex-end;padding-right:0;bottom:calc(-18px + var(--safeB,0px))}
-  #gunWrap.w-big img{width:min(38vw,296px);max-width:none;margin:0;transform:none}
-  #gunWrap.w-pistol{width:min(34vw,215px);bottom:calc(-6px + var(--safeB));right:calc(var(--safeR) - 6px)}
+  #gunWrap.w-big img{width:min(78vw,330px);max-width:none;margin:0;transform:none}
+  #gunWrap.w-pistol{width:min(57vw,240px);bottom:calc(-6px + var(--safeB));right:calc(var(--safeR) - 6px)}
   #arenaBoard{top:calc(var(--safeT) + 6px);font-size:10px;padding:2px 8px}
   #mpChip{top:calc(var(--safeT) + 38px);font-size:10px}
   #lowAmmo{top:calc(var(--safeT) + 56px);font-size:11px}
