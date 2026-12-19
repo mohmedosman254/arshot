@@ -1092,6 +1092,7 @@
     MATCH.state = 'roundEnd';
     if (iWon) MATCH.myWins++; else MATCH.oppWins++;
     els.reTitle.textContent = iWon ? 'كسبت' : 'خسرت';
+    els.reTitle.className = iWon ? 'win' : 'lose';
     els.reSub.textContent = 'الجولة ' + MATCH.round;
     els.reScore.textContent = MATCH.myWins + ' - ' + MATCH.oppWins;
     els.roundEnd.hidden = false;
