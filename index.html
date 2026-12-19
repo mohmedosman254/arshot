@@ -26,15 +26,16 @@
   <div id="muzzle"></div>
   <div id="world"></div>
 
-  <header id="hud">
-    <div class="hudItem"><span class="hudLbl">نقاط</span><b id="score">0</b></div>
-    <div class="hudItem"><span class="hudLbl">ذخيرة</span><b id="ammo">12</b></div>
-    <div class="hudItem"><span class="hudLbl">كومبو</span><b id="combo">×1</b></div>
-    <div class="hudItem"><span class="hudLbl">السلاح</span><b id="wName" class="wName">مسدس</b></div>
-    <div class="hudItem"><span class="hudLbl">صاحبك</span><b id="oppScore">—</b></div>
-  </header>
+  <div id="hudTop">
+    <div id="timerChip"><b id="matchTimer">00:00</b></div>
+    <div id="scoreChip"><b id="score">0</b><i id="combo">×1</i></div>
+    <div id="oppScoreChip" hidden><b id="oppScore">—</b></div>
+  </div>
 
-  <div id="hpWrap"><div id="hpBar"></div><span id="hpNum">200</span></div>
+  <div id="hpV">
+    <b id="hpNum">200</b>
+    <div class="vTrack"><div class="vFill" id="hpBar"></div></div>
+  </div>
   <div id="oppHpWrap" hidden><div id="oppHpBar"></div><span id="oppHpNum">200</span><span class="oppLbl">صاحبك</span></div>
   <div id="roundBanner" hidden></div>
   <div id="myNameChip">لاعب</div>
@@ -49,15 +50,27 @@
 
   <div id="gunWrap"></div>
 
-  <div id="controls">
-    <button id="captureBtn" class="btn small ghost">سجّل لون الهدف</button>
-    <button id="shootBtn" class="btn shoot">اضرب</button>
-    <button id="reloadBtn" class="btn small ghost">تعبئة</button>
+  <div id="ammoV">
+    <div class="aNum"><b id="ammo">12</b><span id="ammoTotal">/12</span></div>
+    <div class="aTicks" id="ammoTicks"></div>
+    <div class="aWName" id="wName">مسدس</div>
   </div>
 
-  <div id="topBtns">
-    <button id="endBtn" class="btn chip">إنهاء</button>
-    <button id="mpBtn" class="btn chip">اللعب مع صاحبك</button>
+  <div id="lowAmmo" hidden>LOW AMMO</div>
+
+  <button id="aimBtn" class="roundBtn aim" type="button">AIM</button>
+  <button id="shootBtn" class="roundBtn fire" type="button">FIRE</button>
+
+  <button id="menuBtn" class="menuBtn" type="button" aria-label="القائمة">☰</button>
+
+  <div id="gameMenu" class="panel" hidden>
+    <h3>القائمة</h3>
+    <button id="captureBtn" class="btn ghost wide">سجّل لون الهدف</button>
+    <button id="reloadBtn" class="btn ghost wide">تعبئة</button>
+    <button id="endBtn" class="btn ghost wide">إنهاء</button>
+    <button id="mpBtn" class="btn ghost wide">اللعب مع صاحبك</button>
+    <button id="settingsBtnGame" class="btn ghost wide">الإعدادات</button>
+    <button id="closeMenu" class="btn link">إغلاق</button>
   </div>
 
   <div id="roomPanel" class="panel" hidden>
