@@ -432,3 +432,42 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #arenaBoard{position:absolute;top:calc(var(--safeT,0px) + 84px);left:50%;transform:translateX(-50%);
   background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.14);border-radius:10px;
   padding:4px 10px;font-size:11px;color:#dfeef4;z-index:6;pointer-events:none;white-space:nowrap;direction:ltr}
+
+/* ---------- الوضع العرضي ---------- */
+#rotateHint{position:fixed;inset:0;z-index:70;background:#000;display:flex;align-items:center;justify-content:center}
+#rotateHint .rotBox{display:flex;flex-direction:column;align-items:center;gap:14px;color:#eaf2f5}
+#rotateHint .rotBox span{font-size:64px;color:var(--neon);animation:rotPulse 1.6s ease-in-out infinite}
+#rotateHint .rotBox b{font-size:16px;font-weight:700}
+@keyframes rotPulse{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+
+@media (orientation: landscape){
+  #hudTop{top:calc(var(--safeT) + 6px);left:calc(var(--safeL) + 10px);right:auto;gap:6px}
+  #timerChip{font-size:11px;padding:2px 7px}
+  #scoreChip{font-size:11px;padding:2px 7px}
+  #menuBtn{top:calc(var(--safeT) + 6px);right:calc(var(--safeR) + 10px);width:30px;height:30px;font-size:14px}
+  #hpV{top:auto;bottom:calc(var(--safeB) + 84px);left:calc(var(--safeL) + 14px);transform:none;width:56px}
+  #hpV b{font-size:19px;margin-bottom:5px}
+  #hpV .vTrack{height:70px}
+  #ammoV{top:auto;bottom:calc(var(--safeB) + 84px);right:calc(var(--safeR) + 14px);transform:none;width:66px}
+  #ammoV .aNum b{font-size:19px}
+  #ammoV .aTicks i{height:3px;width:5px}
+  #aimBtn{left:calc(var(--safeL) + 16px);bottom:calc(var(--safeB) + 12px);width:64px;height:64px;font-size:10px}
+  #shootBtn{right:calc(var(--safeR) + 14px);bottom:calc(var(--safeB) + 10px);width:76px;height:76px;font-size:12px}
+  #reloadBtnHud{right:calc(var(--safeR) + 100px);bottom:calc(var(--safeB) + 20px);width:56px;height:56px;font-size:9px}
+  #gunWrap.w-big img{width:min(56vw,420px)}
+  #gunWrap.w-big{bottom:calc(-4px + var(--safeB,0px))}
+  #gunWrap.w-pistol{width:min(44vw,280px);bottom:calc(var(--safeB) + 4px);right:calc(var(--safeR) + 4px)}
+  #arenaBoard{top:calc(var(--safeT) + 6px);font-size:10px;padding:2px 8px}
+  #mpChip{top:calc(var(--safeT) + 38px);font-size:10px}
+  #lowAmmo{top:calc(var(--safeT) + 56px);font-size:11px}
+  #reloadPct{top:calc(50% + 62px);font-size:11px}
+  #reloadRing{width:104px;height:104px;margin:-52px 0 0 -52px;
+    -webkit-mask:radial-gradient(circle, transparent 42px, #000 43px);
+    mask:radial-gradient(circle, transparent 42px, #000 43px)}
+  #crosshair{transform:translate(-50%,-50%) scale(.92)}
+  #sensorChip{bottom:calc(96px + var(--safeB));font-size:10px;max-width:70vw;white-space:normal;text-align:center}
+  .panel{max-height:90vh;overflow-y:auto;top:50%}
+  #matchEnd.meScreen{min-width:min(70vw,420px)}
+  .meTitle{font-size:clamp(24px,5vw,40px)}
+  #taggedOut .toTitle{font-size:clamp(26px,6vw,48px)}
+}
