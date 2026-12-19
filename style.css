@@ -84,9 +84,9 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 #crosshair .d{left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;
   border-radius:50%;background:var(--red);box-shadow:0 0 10px rgba(255,43,61,.95)}
 
-#popup{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);
-  font-size:42px;font-weight:800;opacity:0;pointer-events:none;text-align:center;
-  text-shadow:0 0 22px currentColor;white-space:nowrap}
+#popup{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%) scale(.8);
+  font-size:26px;font-weight:800;opacity:0;pointer-events:none;text-align:center;
+  text-shadow:0 0 18px currentColor;white-space:nowrap;max-width:86vw}
 #popup.hit{color:var(--neon);animation:pump .55s ease-out}
 #popup.miss{color:var(--red);animation:pump .55s ease-out}
 @keyframes pump{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
@@ -165,9 +165,11 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 .marker.health{color:#39ff14}
 .marker.hot .box{transform:scale(1.12)}
 .marker.hot .lbl{color:var(--yellow)}
-#pickupToast{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%);
-  font-size:22px;font-weight:800;color:var(--yellow);opacity:0;pointer-events:none;
-  text-shadow:0 0 18px rgba(255,212,0,.8);white-space:nowrap}
+#pickupToast{position:absolute;left:50%;top:29%;transform:translate(-50%,-50%);
+  width:max-content;max-width:84vw;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.55);
+  font-size:clamp(13px,4vw,17px);font-weight:800;line-height:1.35;color:var(--yellow);opacity:0;
+  pointer-events:none;text-align:center;white-space:normal;word-break:break-word;
+  text-shadow:0 0 14px rgba(255,212,0,.7)}
 #pickupToast.on{animation:pump 1.2s ease-out}
 #sensorChip{position:absolute;bottom:calc(215px + env(safe-area-inset-bottom));left:50%;
   transform:translateX(-50%);font-size:11px;color:#9fb0b8;background:rgba(0,0,0,.6);
