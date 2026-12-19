@@ -333,11 +333,13 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 /* فييدباك الإصابة */
 #hitMark{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);
   pointer-events:none;z-index:9;opacity:0}
+#hitMark::before{content:'';position:absolute;inset:-14px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,0,0,.42) 0%,rgba(0,0,0,.18) 45%,rgba(0,0,0,0) 72%)}
 #hitMark i{position:absolute;background:#fff;border-radius:2px;box-shadow:0 0 10px rgba(255,255,255,.95),0 0 2px 1px rgba(0,0,0,.85)}
-#hitMark i:nth-child(1){width:3px;height:16px;left:50%;top:0;transform:translateX(-50%) rotate(45deg);transform-origin:50% 100%}
-#hitMark i:nth-child(2){width:3px;height:16px;left:50%;bottom:0;transform:translateX(-50%) rotate(-45deg);transform-origin:50% 0}
-#hitMark i:nth-child(3){height:3px;width:16px;top:50%;left:0;transform:translateY(-50%) rotate(-45deg);transform-origin:100% 50%}
-#hitMark i:nth-child(4){height:3px;width:16px;top:50%;right:0;transform:translateY(-50%) rotate(45deg);transform-origin:0 50%}
+#hitMark i:nth-child(1){width:4px;height:21px;left:50%;top:0;transform:translateX(-50%) rotate(45deg);transform-origin:50% 100%}
+#hitMark i:nth-child(2){width:4px;height:21px;left:50%;bottom:0;transform:translateX(-50%) rotate(-45deg);transform-origin:50% 0}
+#hitMark i:nth-child(3){height:4px;width:21px;top:50%;left:0;transform:translateY(-50%) rotate(-45deg);transform-origin:100% 50%}
+#hitMark i:nth-child(4){height:4px;width:21px;top:50%;right:0;transform:translateY(-50%) rotate(45deg);transform-origin:0 50%}
 #hitMark.show{animation:hmIn .17s ease-out forwards}
 #hitMark.kill i{background:#ff2b3d;box-shadow:0 0 14px rgba(255,43,61,1)}
 #hitMark.kill{width:78px;height:78px}
