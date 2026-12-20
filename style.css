@@ -486,3 +486,22 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   .weaponList{grid-template-columns:repeat(4,1fr);gap:6px}
   .wCard{padding:6px 4px;font-size:12px}
 }
+
+/* ===== فييدباك ضرب العدو: بار صحة فوقه + ارتداد + احمرار الشاشة ===== */
+.oppFig .oppHp{width:118px;height:18px;border-radius:9px;margin-bottom:5px;position:relative;
+  background:rgba(0,0,0,.72);border:1px solid rgba(255,90,106,.7);overflow:hidden}
+.oppFig .oppHp i{display:block;height:100%;width:100%;border-radius:8px;
+  background:linear-gradient(90deg,#ff2b3d,#ff8a3d);transition:width .18s ease}
+.oppFig .oppHp b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;
+  font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px #000,0 0 8px #000;line-height:1}
+.oppFig .oppHp.low i{animation:oppHpPulse .6s ease-in-out infinite}
+@keyframes oppHpPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.oppFig.recoil .oppBody{animation:oppRecoil .22s ease-out}
+@keyframes oppRecoil{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(-7px,5px) rotate(-4deg)}100%{transform:translate(0,0) rotate(0)}}
+.oppFig.dying{opacity:0!important;transition:opacity .55s ease .15s}
+.oppFig.dying .oppBody{animation:oppFall .7s ease forwards}
+@keyframes oppFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(24px) rotate(-80deg);opacity:.1}}
+#dmgTint{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s ease;
+  background:radial-gradient(ellipse at 50% 55%, rgba(255,0,32,0) 30%, rgba(255,0,32,.35) 72%, rgba(255,0,32,.62) 100%)}
+#dmgTint.pulse{animation:dmgTintPulse .32s ease-out}
+@keyframes dmgTintPulse{0%{filter:brightness(1.9) saturate(1.4)}100%{filter:none}}
