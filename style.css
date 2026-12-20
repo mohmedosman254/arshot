@@ -505,3 +505,6 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
   background:radial-gradient(ellipse at 50% 55%, rgba(255,0,32,0) 30%, rgba(255,0,32,.35) 72%, rgba(255,0,32,.62) 100%)}
 #dmgTint.pulse{animation:dmgTintPulse .32s ease-out}
 @keyframes dmgTintPulse{0%{filter:brightness(1.9) saturate(1.4)}100%{filter:none}}
+/* الدرون التدريبي */
+.oppFig .droneBody{width:186px;height:112px}
+.oppFig.gone{opacity:0!important;transition:opacity .45s ease}
