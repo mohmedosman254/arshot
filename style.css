@@ -183,10 +183,10 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 
 /* ===== المرحلة ٣: ماتش وجولات ===== */
 #oppHpWrap{position:absolute;top:calc(80px + env(safe-area-inset-top));right:12px;width:42%;
-  height:8px;background:#00000080;border-radius:6px;overflow:hidden;pointer-events:none}
-#oppHpBar{height:100%;width:100%;background:linear-gradient(90deg,#ff2b3d,#ff7a3d);transition:width .2s}
+  height:8px;background:#00000080;border-radius:6px;overflow:visible;pointer-events:none}
+#oppHpBar{height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#ff2b3d,#ff7a3d);transition:width .2s}
 .oppLbl{position:absolute;right:0;top:-15px;font-size:10px;color:#ff9aa2}
-#oppHpNum{position:absolute;left:4px;top:-15px;font-size:10px;color:#ff9aa2}
+#oppHpNum{position:absolute;left:4px;top:-16px;font-size:12px;font-weight:800;color:#ffd7dc;text-shadow:0 0 6px #000}
 #roundBanner{position:absolute;left:0;right:0;top:calc(142px + env(safe-area-inset-top));
   text-align:center;font-size:15px;font-weight:800;color:var(--yellow);
   text-shadow:0 0 14px rgba(255,212,0,.7);pointer-events:none}
