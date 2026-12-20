@@ -756,12 +756,12 @@
   function setOppLive(on) {
     if (!S.opp) return;
     S.opp.live = !!on;
-    if (on) { S.opp.drone = false; setOppShape('human'); }
+    if (on) { S.opp.drone = true; setOppShape('drone'); S.opp.pitch = 0; }
     if (on) S.opp.yaw = MP.host ? 90 : 270;
     S.opp.el.style.visibility = on ? 'visible' : 'hidden';
     if (on) S.opp.name.textContent = MP.oppName;
   }
-  function trainActive() { return TRAIN.on && !(MP.conn && MP.conn.open) && !MP.arena; }
+  function trainActive() { return TRAIN.on && !(MP.conn && MP.conn.open) && !MP.arena && !(MP.peers && Object.keys(MP.peers).length); }
   function trainSpawn() {
     if (!S.opp) return;
     TRAIN.hp = MAX_HP;
@@ -777,7 +777,7 @@
     S.opp.pitch = 0;
     S.opp.el.classList.remove('dying', 'recoil', 'hitflash', 'killflash', 'gone');
     S.opp.el.style.visibility = 'visible';
-    S.opp.name.textContent = t('trainName');
+    if (!(MP.conn && MP.conn.open)) S.opp.name.textContent = t('trainName');
     tintLive = false; tintHp = MAX_HP; paintEnemyTint();
     paintHud();
   }
@@ -798,7 +798,23 @@
   }
   function trainTick() {
     if (!S.opp) return;
-    if (!trainActive()) { if (S.opp.drone) { S.opp.drone = false; setOppShape('human'); } return; }
+    if (!trainActive()) {
+      if (MP.conn && MP.conn.open) {
+        if (S.opp.drone && S.opp.live) {
+          S.opp.pitch = Math.sin(performance.now() / 780) * 1.7;
+          if (S.opp.name.textContent !== MP.oppName) S.opp.name.textContent = MP.oppName;
+        }
+      } else {
+        if (S.opp.drone) { S.opp.drone = false; setOppShape('human'); }
+        if (S.opp.live) {
+          S.opp.live = false;
+          S.opp.el.style.visibility = 'hidden';
+          S.opp.el.classList.remove('gone', 'dying', 'recoil', 'hitflash', 'killflash');
+        }
+        if (TRAIN.phase !== 'off') { TRAIN.phase = 'off'; tintLive = false; paintEnemyTint(); }
+      }
+      return;
+    }
     const now = performance.now();
     if (TRAIN.phase === 'gone') {
       if (now >= TRAIN.next) trainSpawn();
@@ -1031,7 +1047,7 @@
       paintEnemyTint(true);
       mpSend({ t: 'dmg', amt: dmg, score: S.score });
       if (kill) { oppDeath(); setTimeout(() => { if (MATCH.state === 'fight') endRound(true); }, 650); }
-    } else if (TRAIN.on && S.opp && S.opp.live && TRAIN.hp > 0) {
+    } else if (trainActive() && S.opp && S.opp.live && TRAIN.hp > 0) {
       TRAIN.hp = Math.max(0, TRAIN.hp - dmg);
       const kill = TRAIN.hp <= 0;
       tintLive = true; tintHp = TRAIN.hp;
@@ -1600,7 +1616,7 @@
       const el = document.createElement('div');
       el.className = 'oppFig';
       el.style.left = '0px'; el.style.top = '0px'; el.style.visibility = 'hidden';
-      el.innerHTML = '<div class="oppName"></div><div class="oppHp"><i></i><b>200</b></div>' + FIG_SVG;
+      el.innerHTML = '<div class="oppName"></div><div class="oppHp"><i></i><b>200</b></div>' + DRONE_SVG;
       els.world.appendChild(el);
       f = MP.figs[id] = { el, name: el.querySelector('.oppName'), hpEl: el.querySelector('.oppHp i'),
         hpNum: el.querySelector('.oppHp b'), hpWrap: el.querySelector('.oppHp'),
@@ -1619,8 +1635,9 @@
       const dy = ((f.bearing - S.yaw + 540) % 360) - 180;
       const dx = dy / degPerPx;
       const x = W / 2 + dx;
-      const y = H / 2 - (0 - S.pitch) * (H / 70) + H * 0.12;
       const scale = 0.62 + (1 - Math.min(1, Math.abs(dy) / 120)) * 0.18;
+      const bob = Math.sin(performance.now() / 780 + (f.slot || 0) * 1.7) * 4;
+      const y = H / 2 - (0 - S.pitch) * (H / 70) + H * 0.12 - 14 * scale + bob;
       f.sx = x; f.sy = y; f.sscale = scale; f.live = true;
       f.el.style.visibility = 'visible';
       f.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + scale.toFixed(2) + ')';
@@ -1634,8 +1651,10 @@
         f.hpNum.textContent = Math.max(0, Math.round(hpNow));
         f.hpWrap.classList.toggle('low', kk <= 0.35);
       }
-      const cls = 'oppFig' + (MP.mode === 'tdm' ? (p.team === 1 ? ' t1' : ' t2') : '');
-      if (f.el.className !== cls) f.el.className = cls;
+      const t1 = MP.mode === 'tdm' && p.team === 1;
+      const t2 = MP.mode === 'tdm' && p.team !== 1;
+      if (f.el.classList.contains('t1') !== t1) f.el.classList.toggle('t1', t1);
+      if (f.el.classList.contains('t2') !== t2) f.el.classList.toggle('t2', t2);
     });
     if (MP.arena) arenaBoard();
   }
@@ -1877,6 +1896,6 @@
     document.querySelectorAll('.btn.chip.mode').forEach((x) => x.classList.toggle('sel', x === b));
   }));
 
-  window.__arshot = { S, MP, MATCH, fire, resetEnemyFx, paintEnemyTint, oppDeath, TRAIN, setTrain, trainTick, respawnTrain, trainSpawn, trainLeave, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
+  window.__arshot = { S, MP, MATCH, fire, resetEnemyFx, paintEnemyTint, oppDeath, TRAIN, setTrain, trainTick, respawnTrain, trainSpawn, trainLeave, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaFig, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
