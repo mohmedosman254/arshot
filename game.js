@@ -16,6 +16,7 @@
     meKillsL: $('#meKillsL'), meKillsR: $('#meKillsR'),
     startMatch: $('#startMatch'), nameplate: $('#nameplate'), npName: $('#npName'), nameInput: $('#nameInput'), settingsBtn: $('#settingsBtn'),
     settingsPanel: $('#settingsPanel'), breakOpts: $('#breakOpts'), breakInput: $('#breakInput'),
+    trainOpts: $('#trainOpts'),
     closeSettings: $('#closeSettings'), myNameChip: $('#myNameChip'), dmgLayer: $('#dmgLayer'),
     hitMark: $('#hitMark'), fxLayer: $('#fxLayer'),
     reSub: $('#reSub'), reCountdown: $('#reCountdown'),
@@ -58,6 +59,7 @@
       weaponTitle: 'اختار السلاح', result: 'النتيجة', rHits: 'إصابات', rMiss: 'خايب',
       rAcc: 'الدقة', rBest: 'أعلى كومبو', rScore: 'النقاط', again: 'العب تاني', home: 'الرئيسية',
       breakNote: 'وقفة بين الجولات (ثواني)', player: 'لاعب', rival: 'صاحبك', me: 'أنا',
+      trainNote: 'درون تدريبي في اللعب الفردي', trainName: 'درون تدريبي', on: 'شغّال', off: 'مقفول',
       taggedSub: 'صحتك خلصت — خرجت من الجولة',
       hitTaken: 'اتضربت من {n}', reloadCut: 'التعبئة اتقطعت — اتضربت', ready: 'جاهز',
       noAmmo: 'الذخيرة خلصت', captured: 'سجّلت اللون — اضرب تاني', needTarget: 'سجّل لون الهدف الأول',
@@ -93,6 +95,7 @@
       weaponTitle: 'Choose your weapon', result: 'Result', rHits: 'Hits', rMiss: 'Misses',
       rAcc: 'Accuracy', rBest: 'Best combo', rScore: 'Score', again: 'Play again', home: 'Home',
       breakNote: 'Break between rounds (seconds)', player: 'Player', rival: 'Rival', me: 'You',
+      trainNote: 'Training drone in solo play', trainName: 'Training drone', on: 'On', off: 'Off',
       taggedSub: 'Your health hit zero — you are out',
       hitTaken: 'Hit by {n}', reloadCut: 'Reload interrupted — you got hit', ready: 'Ready',
       noAmmo: 'Out of ammo', captured: 'Colour captured — shoot again', needTarget: 'Capture a target colour first',
@@ -149,6 +152,8 @@
   try { const v = parseInt(localStorage.getItem('arshot_break') || '', 10); if (v >= 1 && v <= 60) breakMs = v * 1000; } catch (e) {}
   const MATCH = { on: false, round: 0, myWins: 0, oppWins: 0, state: 'idle', myPicked: false, oppPicked: false,
     oppHp: MAX_HP, myDmg: 0, oppDmg: 0, lastKO: false };
+  const TRAIN = { on: true, hp: MAX_HP, respawnT: null };
+  try { TRAIN.on = localStorage.getItem('arshot_train') !== '0'; } catch (e) {}
   const weaponOf = (id) => WEAPONS.find((w) => w.id === id) || WEAPONS[0];
   const curWeapon = () => weaponOf(S.weapon);
   const dmgOf = (w) => Math.round(w.dmg * (1 + S.level * 0.35));
@@ -287,9 +292,10 @@
       els.oppHpNum.textContent = Math.max(0, Math.round(MATCH.oppHp));
     }
     if (S.opp && S.opp.hpEl) {
-      const k = Math.max(0, Math.min(1, MATCH.oppHp / MAX_HP));
+      const ehp = MATCH.on ? MATCH.oppHp : (S.opp.live && trainActive() ? TRAIN.hp : MAX_HP);
+      const k = Math.max(0, Math.min(1, ehp / MAX_HP));
       S.opp.hpEl.style.width = (k * 100).toFixed(1) + '%';
-      S.opp.hpNum.textContent = Math.max(0, Math.round(MATCH.oppHp));
+      S.opp.hpNum.textContent = Math.max(0, Math.round(ehp));
       S.opp.hpWrap.classList.toggle('low', k <= 0.35);
     }
     paintEnemyTint();
@@ -702,6 +708,27 @@
     });
     makeOppFigure();
   }
+  const HUMAN_SVG = '<svg class="oppBody" viewBox="0 0 120 240" aria-hidden="true">' +
+    '<ellipse cx="60" cy="228" rx="42" ry="9" fill="rgba(0,0,0,.45)"/>' +
+    '<circle cx="60" cy="34" r="21" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M60 57 q26 0 30 26 l6 46 q-8 8 -18 8 h-36 q-10 0 -18 -8 l6 -46 q4 -26 30 -26z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M28 84 q-12 20 -10 46 l10 4 8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M92 84 q12 20 10 46 l-10 4 -8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M46 137 l-6 78 14 2 8 -56 8 56 14 -2 -6 -78z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<path d="M60 70 l0 60" stroke="#ff2b3d" stroke-width="2" opacity=".5"/>' +
+    '</svg>';
+  const DRONE_SVG = '<svg class="oppBody droneBody" viewBox="0 0 200 120" aria-hidden="true">' +
+    '<g stroke-linecap="round">' +
+    '<path d="M74 58 L44 30 M126 58 L156 30 M74 62 L44 90 M126 62 L156 90" stroke="#ff2b3d" stroke-width="4" fill="none"/>' +
+    '<ellipse cx="44" cy="30" rx="24" ry="6.5" fill="none" stroke="#00e5ff" stroke-width="3"/>' +
+    '<ellipse cx="156" cy="30" rx="24" ry="6.5" fill="none" stroke="#00e5ff" stroke-width="3"/>' +
+    '<ellipse cx="44" cy="90" rx="24" ry="6.5" fill="none" stroke="#00e5ff" stroke-width="3"/>' +
+    '<ellipse cx="156" cy="90" rx="24" ry="6.5" fill="none" stroke="#00e5ff" stroke-width="3"/>' +
+    '<rect x="70" y="40" width="60" height="40" rx="14" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<circle cx="100" cy="60" r="10" fill="#0a0f12" stroke="#ff2b3d" stroke-width="3"/>' +
+    '<circle cx="100" cy="60" r="4" fill="#ff2b3d"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle>' +
+    '<path d="M86 84 l4 8 M114 84 l-4 8" stroke="#ffd400" stroke-width="3"/>' +
+    '</g></svg>';
   function makeOppFigure() {
     const el = document.createElement('div');
     el.className = 'oppFig';
@@ -709,30 +736,89 @@
     el.style.top = '0px';
     el.style.visibility = 'hidden';
     el.innerHTML = '<div class="oppName" id="oppFigName"></div>' +
-      '<div class="oppHp"><i></i><b>200</b></div>' +
-      '<svg class="oppBody" viewBox="0 0 120 240" aria-hidden="true">' +
-      '<ellipse cx="60" cy="228" rx="42" ry="9" fill="rgba(0,0,0,.45)"/>' +
-      '<circle cx="60" cy="34" r="21" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
-      '<path d="M60 57 q26 0 30 26 l6 46 q-8 8 -18 8 h-36 q-10 0 -18 -8 l6 -46 q4 -26 30 -26z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
-      '<path d="M28 84 q-12 20 -10 46 l10 4 8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
-      '<path d="M92 84 q12 20 10 46 l-10 4 -8 -34z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
-      '<path d="M46 137 l-6 78 14 2 8 -56 8 56 14 -2 -6 -78z" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
-      '<path d="M60 70 l0 60" stroke="#ff2b3d" stroke-width="2" opacity=".5"/>' +
-      '</svg>';
+      '<div class="oppHp"><i></i><b>200</b></div>' + HUMAN_SVG;
     els.world.appendChild(el);
     S.opp = { el, name: el.querySelector('.oppName'), hpEl: el.querySelector('.oppHp i'),
       hpNum: el.querySelector('.oppHp b'), hpWrap: el.querySelector('.oppHp'),
       yaw: 90, pitch: 0, live: false, hot: false };
     if (MP.conn && MP.conn.open) setOppLive(true);
   }
+  function setOppShape(kind) {
+    if (!S.opp) return;
+    const body = S.opp.el.querySelector('.oppBody');
+    if (!body) return;
+    const isDrone = body.classList.contains('droneBody');
+    if ((kind === 'drone') === isDrone) return;
+    const box = document.createElement('div');
+    box.innerHTML = kind === 'drone' ? DRONE_SVG : HUMAN_SVG;
+    body.replaceWith(box.firstChild);
+  }
   function setOppLive(on) {
     if (!S.opp) return;
     S.opp.live = !!on;
+    if (on) { S.opp.drone = false; setOppShape('human'); }
     if (on) S.opp.yaw = MP.host ? 90 : 270;
     S.opp.el.style.visibility = on ? 'visible' : 'hidden';
     if (on) S.opp.name.textContent = MP.oppName;
   }
+  function trainActive() { return TRAIN.on && !(MP.conn && MP.conn.open) && !MP.arena; }
+  function trainSpawn() {
+    if (!S.opp) return;
+    TRAIN.hp = MAX_HP;
+    TRAIN.phase = 'fly';
+    TRAIN.t0 = performance.now();
+    TRAIN.dur = 6000 + Math.random() * 4000;
+    TRAIN.until = TRAIN.t0 + 11000 + Math.random() * 6000;
+    TRAIN.fromYaw = (S.yaw + (Math.random() * 36 - 18) + 360) % 360;
+    TRAIN.toYaw = TRAIN.fromYaw + (Math.random() * 44 - 22);
+    S.opp.drone = true;
+    setOppShape('drone');
+    S.opp.live = true;
+    S.opp.pitch = 0;
+    S.opp.el.classList.remove('dying', 'recoil', 'hitflash', 'killflash', 'gone');
+    S.opp.el.style.visibility = 'visible';
+    S.opp.name.textContent = t('trainName');
+    tintLive = false; tintHp = MAX_HP; paintEnemyTint();
+    paintHud();
+  }
+  function trainLeave() {
+    if (!S.opp) return;
+    TRAIN.phase = 'gone';
+    TRAIN.next = performance.now() + 1600 + Math.random() * 1400;
+    S.opp.el.classList.add('gone');
+    tintLive = false; paintEnemyTint();
+  }
+  function respawnTrain() {
+    if (!S.opp) return;
+    TRAIN.phase = 'gone';
+    TRAIN.next = performance.now() + 1900;
+    S.opp.el.classList.add('gone');
+    tintLive = false; paintEnemyTint();
+    paintHud();
+  }
+  function trainTick() {
+    if (!S.opp) return;
+    if (!trainActive()) { if (S.opp.drone) { S.opp.drone = false; setOppShape('human'); } return; }
+    const now = performance.now();
+    if (TRAIN.phase === 'gone') {
+      if (now >= TRAIN.next) trainSpawn();
+      return;
+    }
+    if (TRAIN.phase !== 'fly') { trainSpawn(); return; }
+    const p = Math.min(1, (now - TRAIN.t0) / TRAIN.dur);
+    const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    S.opp.yaw = (TRAIN.fromYaw + (TRAIN.toYaw - TRAIN.fromYaw) * e + 360) % 360;
+    S.opp.pitch = Math.sin(now / 850) * 3.2;
+    if (p >= 1) {
+      TRAIN.fromYaw = TRAIN.toYaw;
+      TRAIN.toYaw = TRAIN.fromYaw + (Math.random() * 44 - 22);
+      TRAIN.t0 = now;
+      TRAIN.dur = 6000 + Math.random() * 4000;
+    }
+    if (now > TRAIN.until) trainLeave();
+  }
   function oppUnderCrosshair() {
+    if (trainActive() && (TRAIN.hp <= 0 || TRAIN.phase !== 'fly')) return false;
     if (!S.opp || !S.opp.live || S.opp.el.style.visibility === 'hidden') return false;
     const r = S.opp.el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return false;
@@ -806,6 +892,7 @@
         else if (performance.now() - m.nearSince > 420) { m.nearSince = 0; collect(m); return; }
       } else if (m.nearSince) m.nearSince = 0;
     });
+    trainTick();
     if (S.opp) {
       const o = S.opp;
       if (!o.live) { if (o.el.style.visibility !== 'hidden') o.el.style.visibility = 'hidden'; }
@@ -814,8 +901,8 @@
         const dy = ((o.yaw - S.yaw + 540) % 360) - 180;
         const dx = dy / degPerPx;
         const x = W / 2 + dx;
-        const y = H / 2 - (o.pitch - S.pitch) * (H / 70) + H * 0.12;
         const scale = 0.62 + (1 - Math.min(1, Math.abs(dy) / 120)) * 0.18;
+        const y = H / 2 - (o.pitch - S.pitch) * (H / 70) + H * 0.12 - (o.drone ? 12 * scale : 0);
         o.sx = x; o.sy = y; o.sscale = scale;
         o.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%) scale(' + scale.toFixed(2) + ')';
         const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 55) / 35));
@@ -944,6 +1031,15 @@
       paintEnemyTint(true);
       mpSend({ t: 'dmg', amt: dmg, score: S.score });
       if (kill) { oppDeath(); setTimeout(() => { if (MATCH.state === 'fight') endRound(true); }, 650); }
+    } else if (TRAIN.on && S.opp && S.opp.live && TRAIN.hp > 0) {
+      TRAIN.hp = Math.max(0, TRAIN.hp - dmg);
+      const kill = TRAIN.hp <= 0;
+      tintLive = true; tintHp = TRAIN.hp;
+      dmgFloat(dmg, false, true);
+      oppHitFx(kill);
+      paintEnemyTint(true);
+      S.score += dmg * S.combo;
+      if (kill) { oppDeath(); clearTimeout(TRAIN.respawnT); TRAIN.respawnT = setTimeout(respawnTrain, 1900); }
     } else {
       dmgFloat(dmg, false, true);
       oppHitFx(false);
@@ -1394,6 +1490,25 @@
     Array.from(els.breakOpts.children).forEach((b) => b.classList.toggle('sel', parseInt(b.dataset.v, 10) === v));
     try { localStorage.setItem('arshot_break', String(v)); } catch (e) {}
   }
+  function setTrain(on) {
+    TRAIN.on = !!on;
+    try { localStorage.setItem('arshot_train', TRAIN.on ? '1' : '0'); } catch (e) {}
+    if (els.trainOpts) Array.from(els.trainOpts.children).forEach((b) => b.classList.toggle('sel', (b.dataset.v === '1') === TRAIN.on));
+    if (TRAIN.on) {
+      TRAIN.phase = 'gone'; TRAIN.next = 0;
+      trainTick();
+      paintHud();
+    } else {
+      TRAIN.hp = MAX_HP; TRAIN.phase = 'off';
+      tintLive = false; paintEnemyTint();
+      if (S.opp && !(MP.conn && MP.conn.open) && !MP.arena) { S.opp.live = false; S.opp.el.style.visibility = 'hidden'; S.opp.el.classList.remove('dying', 'recoil', 'gone'); }
+      paintHud();
+    }
+  }
+  if (els.trainOpts) {
+    Array.from(els.trainOpts.children).forEach((b) => b.addEventListener('click', () => setTrain(b.dataset.v === '1')));
+    Array.from(els.trainOpts.children).forEach((b) => b.classList.toggle('sel', (b.dataset.v === '1') === TRAIN.on));
+  }
   Array.from(els.breakOpts.children).forEach((b) => b.addEventListener('click', () => setBreak(b.dataset.v)));
   els.breakInput.addEventListener('change', () => setBreak(els.breakInput.value));
   setBreak(Math.round(breakMs / 1000));
@@ -1762,6 +1877,6 @@
     document.querySelectorAll('.btn.chip.mode').forEach((x) => x.classList.toggle('sel', x === b));
   }));
 
-  window.__arshot = { S, MP, MATCH, fire, resetEnemyFx, paintEnemyTint, oppDeath, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
+  window.__arshot = { S, MP, MATCH, fire, resetEnemyFx, paintEnemyTint, oppDeath, TRAIN, setTrain, trainTick, respawnTrain, trainSpawn, trainLeave, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
