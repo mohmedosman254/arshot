@@ -488,7 +488,7 @@ h2{margin:0 0 8px;font-size:28px;color:var(--neon)}
 }
 
 /* ===== فييدباك ضرب العدو: بار صحة فوقه + ارتداد + احمرار الشاشة ===== */
-.oppFig .oppHp{width:118px;height:18px;border-radius:9px;margin-bottom:5px;position:relative;
+.oppFig .oppHp{width:148px;height:18px;border-radius:9px;margin-bottom:5px;position:relative;
   background:rgba(0,0,0,.72);border:1px solid rgba(255,90,106,.7);overflow:hidden}
 .oppFig .oppHp i{display:block;height:100%;width:100%;border-radius:8px;
   background:linear-gradient(90deg,#ff2b3d,#ff8a3d);transition:width .18s ease}
