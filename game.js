@@ -38,10 +38,10 @@
   const MAX_HP = 200;
   const HIT_TOLERANCE = 32;      // CIE76 deltaE
   const WEAPONS = [
-    { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 10, reload: 1400, gain: 10 },
-    { id: 'smg',     name: 'رشاش',  rate: 120, ammo: 30, dmg: 6,  reload: 1800, gain: 6  },
-    { id: 'sniper',  name: 'سنيبر', rate: 1250, ammo: 5, dmg: 30, reload: 2200, gain: 30 },
-    { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 40, reload: 2400, gain: 40 },
+    { id: 'pistol',  name: 'مسدس',  rate: 420, ammo: 12, dmg: 40, reload: 1400, gain: 10 },
+    { id: 'smg',     name: 'رشاش',  rate: 120, ammo: 30, dmg: 16, reload: 1800, gain: 6  },
+    { id: 'sniper',  name: 'سنيبر', rate: 1250, ammo: 5, dmg: 100, reload: 2200, gain: 30 },
+    { id: 'bazooka', name: 'بازوكا', rate: 1500, ammo: 3, dmg: 120, reload: 2400, gain: 40 },
   ];
 
 
@@ -284,8 +284,15 @@
     els.hpNum.textContent = Math.round(S.hp);
     if (els.oppHpBar) {
       els.oppHpBar.style.width = Math.max(0, Math.min(100, (MATCH.oppHp / MAX_HP) * 100)) + '%';
-      els.oppHpNum.textContent = MATCH.oppHp;
+      els.oppHpNum.textContent = Math.max(0, Math.round(MATCH.oppHp));
     }
+    if (S.opp && S.opp.hpEl) {
+      const k = Math.max(0, Math.min(1, MATCH.oppHp / MAX_HP));
+      S.opp.hpEl.style.width = (k * 100).toFixed(1) + '%';
+      S.opp.hpNum.textContent = Math.max(0, Math.round(MATCH.oppHp));
+      S.opp.hpWrap.classList.toggle('low', k <= 0.35);
+    }
+    paintEnemyTint();
     els.hpBar.style.height = Math.max(0, Math.min(100, (S.hp / MAX_HP) * 100)) + '%';
     els.hpBar.classList.toggle('low', S.hp <= 35);
     els.shootBtn.disabled = S.ammo[w.id] <= 0 || S.reloading;
@@ -364,10 +371,9 @@
     const W = window.innerWidth, H = window.innerHeight;
     let px = W / 2 + (Math.random() * 90 - 45);
     let py = H / 2 + (Math.random() * 50 - 25);
-    if (atOpp && S.opp && S.opp.live && S.opp.sx != null) {
-      const sc = S.opp.sscale || 1;
-      px = S.opp.sx + (Math.random() * 76 - 38);
-      py = Math.max(H * 0.10, S.opp.sy - 250 * sc - 58 - Math.random() * 20);
+    if (atOpp) {
+      px = W / 2 + (Math.random() * 90 - 45);
+      py = H / 2 - 72 + (Math.random() * 34 - 17);
     }
     px = Math.max(46, Math.min(W - 46, px));
     py = Math.max(96, Math.min(H - 160, py));
@@ -412,6 +418,7 @@
     const sc = (S.opp && S.opp.sscale) || 1;
     showHitMark(kill);
     oppFlash(kill);
+    oppRecoil();
     if (S.opp && S.opp.sx != null) impactSpark(S.opp.sx, S.opp.sy - 150 * sc, kill ? 'kill' : 'hit');
     blip(kill ? 1500 : 1180, 'square', kill ? 0.4 : 0.24, 0.07);
   }
@@ -432,6 +439,41 @@
     els.game.classList.remove('shake'); void els.game.offsetWidth; els.game.classList.add('shake');
     setTimeout(() => els.game.classList.remove('shake'), 260);
     if (navigator.vibrate) { try { navigator.vibrate(amt >= 30 ? [0, 60, 40, 30] : [0, 35]); } catch (e) {} }
+  }
+  let tintLive = false, tintHp = MAX_HP, tintEl = null;
+  function ensureTint() {
+    if (tintEl && tintEl.isConnected) return tintEl;
+    tintEl = document.createElement('div');
+    tintEl.id = 'dmgTint';
+    els.game.appendChild(tintEl);
+    return tintEl;
+  }
+  function paintEnemyTint(pulse) {
+    const t = ensureTint();
+    const k = tintLive ? Math.min(1, Math.max(0, 1 - tintHp / MAX_HP)) : 0;
+    t.style.opacity = (k * 0.7).toFixed(3);
+    t.classList.toggle('deep', k >= 0.6);
+    if (pulse) { t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); }
+  }
+  function oppRecoil() {
+    const o = S.opp;
+    if (!o || !o.live) return;
+    o.el.classList.remove('recoil');
+    void o.el.offsetWidth;
+    o.el.classList.add('recoil');
+    clearTimeout(o._rt);
+    o._rt = setTimeout(() => o.el.classList.remove('recoil'), 260);
+  }
+  function oppDeath() {
+    const o = S.opp;
+    if (!o) return;
+    o.el.classList.remove('recoil');
+    o.el.classList.add('dying');
+  }
+  function resetEnemyFx() {
+    tintLive = false; tintHp = MAX_HP;
+    paintEnemyTint();
+    if (S.opp) { S.opp.el.classList.remove('dying', 'recoil', 'hitflash', 'killflash'); }
   }
   function applyDamage(amt, score) {
     amt = amt | 0;
@@ -667,6 +709,7 @@
     el.style.top = '0px';
     el.style.visibility = 'hidden';
     el.innerHTML = '<div class="oppName" id="oppFigName"></div>' +
+      '<div class="oppHp"><i></i><b>200</b></div>' +
       '<svg class="oppBody" viewBox="0 0 120 240" aria-hidden="true">' +
       '<ellipse cx="60" cy="228" rx="42" ry="9" fill="rgba(0,0,0,.45)"/>' +
       '<circle cx="60" cy="34" r="21" fill="#151b21" stroke="#ff2b3d" stroke-width="3"/>' +
@@ -677,7 +720,9 @@
       '<path d="M60 70 l0 60" stroke="#ff2b3d" stroke-width="2" opacity=".5"/>' +
       '</svg>';
     els.world.appendChild(el);
-    S.opp = { el, name: el.querySelector('.oppName'), yaw: 90, pitch: 0, live: false, hot: false };
+    S.opp = { el, name: el.querySelector('.oppName'), hpEl: el.querySelector('.oppHp i'),
+      hpNum: el.querySelector('.oppHp b'), hpWrap: el.querySelector('.oppHp'),
+      yaw: 90, pitch: 0, live: false, hot: false };
     if (MP.conn && MP.conn.open) setOppLive(true);
   }
   function setOppLive(on) {
@@ -888,16 +933,20 @@
     S.combo = Math.min(S.combo + 1, 9);
     S.bestCombo = Math.max(S.bestCombo, S.combo);
     const dmg = dmgOf(w);
-    const kill = MATCH.on && MATCH.state === 'fight' && (MATCH.oppHp - dmg) <= 0;
-    dmgFloat(dmg, false, true);
-    oppHitFx(kill);
     if (MATCH.on && MATCH.state === 'fight') {
       MATCH.myDmg += dmg;
       S.score += dmg;
       MATCH.oppHp = Math.max(0, MATCH.oppHp - dmg);
+      const kill = MATCH.oppHp <= 0;
+      tintLive = true; tintHp = MATCH.oppHp;
+      dmgFloat(dmg, false, true);
+      oppHitFx(kill);
+      paintEnemyTint(true);
       mpSend({ t: 'dmg', amt: dmg, score: S.score });
-      if (MATCH.oppHp <= 0) endRound(true);
+      if (kill) { oppDeath(); setTimeout(() => { if (MATCH.state === 'fight') endRound(true); }, 650); }
     } else {
+      dmgFloat(dmg, false, true);
+      oppHitFx(false);
       S.score += dmg * S.combo;
       mpSend({ t: 'hit', score: S.score });
     }
@@ -916,7 +965,8 @@
     S.ammo[w.id]--;
     fireFx(w);
     if (S.ammo[w.id] <= 0) { clearTimeout(reloadAuto); reloadAuto = setTimeout(() => reload(true), 140); }
-    if (oppUnderCrosshair()) { hitOpponent(w); return; }
+    if (MP.arena) { if (arenaOppUnderCrosshair()) { arenaHitOpponent(w); return; } }
+    else if (oppUnderCrosshair()) { hitOpponent(w); return; }
     const marker = S.markers.find((m) => !m.dead && m.hot);
     if (marker) { collect(marker); paintHud(); return; }
     if (!S.target) {
@@ -1116,6 +1166,7 @@
       if (d.t === 'dead') { if (MATCH.state === 'fight') endRound(true); }
       if (d.t === 'hp') {
         MATCH.oppHp = Math.max(0, d.hp | 0);
+        if (MATCH.state === 'fight') { tintLive = true; tintHp = MATCH.oppHp; }
         paintHud();
         if (MATCH.oppHp <= 0 && MATCH.state === 'fight') endRound(true);
       }
@@ -1184,6 +1235,7 @@
     MATCH.on = true; MATCH.round = 1; MATCH.myWins = 0; MATCH.oppWins = 0;
     MATCH.oppHp = MAX_HP; S.hp = MAX_HP; S.score = 0;
     MATCH.myDmg = 0; MATCH.oppDmg = 0; MATCH.lastKO = false;
+    resetEnemyFx();
     els.oppHpWrap.hidden = false;
     els.matchEnd.hidden = true; els.roundEnd.hidden = true;
     els.roomPanel.hidden = true;
@@ -1195,6 +1247,7 @@
     MATCH.round = n; MATCH.state = 'pick';
     MATCH.myPicked = false; MATCH.oppPicked = false;
     MATCH.oppHp = MAX_HP; S.hp = MAX_HP; S.combo = 0; MATCH.lastKO = false;
+    resetEnemyFx();
     els.roundEnd.hidden = true;
     paintHud();
     openWeapons(true);
@@ -1214,6 +1267,7 @@
   function endRound(iWon) {
     if (MATCH.state !== 'fight') return;
     MATCH.state = 'roundEnd';
+    tintLive = false; paintEnemyTint();
     if (iWon) MATCH.myWins++; else MATCH.oppWins++;
     els.reTitle.textContent = iWon ? t('won') : t('lost');
     els.reTitle.className = iWon ? 'win' : 'lose';
@@ -1431,9 +1485,11 @@
       const el = document.createElement('div');
       el.className = 'oppFig';
       el.style.left = '0px'; el.style.top = '0px'; el.style.visibility = 'hidden';
-      el.innerHTML = '<div class="oppName"></div>' + FIG_SVG;
+      el.innerHTML = '<div class="oppName"></div><div class="oppHp"><i></i><b>200</b></div>' + FIG_SVG;
       els.world.appendChild(el);
-      f = MP.figs[id] = { el, name: el.querySelector('.oppName'), sx: 0, sy: 0, sscale: 1, live: false, alive: true, slot: 0, team: 0, bearing: 0 };
+      f = MP.figs[id] = { el, name: el.querySelector('.oppName'), hpEl: el.querySelector('.oppHp i'),
+        hpNum: el.querySelector('.oppHp b'), hpWrap: el.querySelector('.oppHp'),
+        sx: 0, sy: 0, sscale: 1, live: false, alive: true, slot: 0, team: 0, bearing: 0 };
     }
     return f;
   }
@@ -1456,6 +1512,13 @@
       const fade = Math.min(1, Math.max(0, 1 - (Math.abs(dy) - 55) / 35));
       f.el.style.opacity = fade.toFixed(2);
       f.name.textContent = p.name + (MP.mode === 'tdm' ? (p.team === MP.team ? ' · TEAM' : ' · ENEMY') : '');
+      const hpNow = (typeof p.hp === 'number') ? p.hp : MAX_HP;
+      if (f.hpEl) {
+        const kk = Math.max(0, Math.min(1, hpNow / MAX_HP));
+        f.hpEl.style.width = (kk * 100).toFixed(1) + '%';
+        f.hpNum.textContent = Math.max(0, Math.round(hpNow));
+        f.hpWrap.classList.toggle('low', kk <= 0.35);
+      }
       const cls = 'oppFig' + (MP.mode === 'tdm' ? (p.team === 1 ? ' t1' : ' t2') : '');
       if (f.el.className !== cls) f.el.className = cls;
     });
@@ -1464,7 +1527,7 @@
   function arenaLoop() { try { arenaRender(); } catch (e) {} requestAnimationFrame(arenaLoop); }
   requestAnimationFrame(arenaLoop);
 
-  function oppUnderCrosshair() {
+  function arenaOppUnderCrosshair() {
     const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     let hit = null;
     Object.keys(MP.figs).forEach((id) => {
@@ -1477,16 +1540,27 @@
     });
     return hit;
   }
-  function hitOpponent(w) {
-    const id = oppUnderCrosshair();
+  function arenaHitOpponent(w) {
+    const id = arenaOppUnderCrosshair();
     if (!id) return;
     const p = MP.peers[id];
     if (MP.mode === 'tdm' && p && p.team === MP.team) { popup(t('teammate'), 'miss'); return; }
     const dmg = dmgOf(w);
     const f = MP.figs[id];
+    const curHp = (p && typeof p.hp === 'number') ? p.hp : MAX_HP;
+    const after = Math.max(0, curHp - dmg);
+    if (p) p.hp = after;
+    tintLive = true; tintHp = after;
     dmgFloat(dmg, false, true);
-    showHitMark(false);
-    if (f) { impactSpark(f.sx, f.sy - 150 * (f.sscale || 1), 'hit'); f.el.classList.add('hitflash'); setTimeout(() => f.el.classList.remove('hitflash'), 200); }
+    showHitMark(after <= 0);
+    paintEnemyTint(true);
+    if (f) {
+      impactSpark(f.sx, f.sy - 150 * (f.sscale || 1), after <= 0 ? 'kill' : 'hit');
+      f.el.classList.add('hitflash'); setTimeout(() => f.el.classList.remove('hitflash'), 200);
+      f.el.classList.remove('recoil'); void f.el.offsetWidth; f.el.classList.add('recoil');
+      setTimeout(() => f.el.classList.remove('recoil'), 260);
+      if (after <= 0) f.el.classList.add('dying');
+    }
     blip(1180, 'square', 0.22, 0.06);
     hitSound(S.combo);
     arenaRouteTo(id, { t: 'dmg', amt: dmg, from: S.name });
@@ -1543,6 +1617,7 @@
   }
   function arenaStart(fromRemote) {
     MP.arena = true; MP.ended = false; MP.alive = true; MP.arenaHp = MAX_HP; MP.kills = 0;
+    resetEnemyFx();
     S.hp = MAX_HP; S.score = 0;
     els.matchEnd.hidden = true; els.roundEnd.hidden = true; els.roomPanel.hidden = true;
     Object.keys(MP.figs).forEach((id) => { MP.figs[id].alive = true; });
@@ -1687,6 +1762,6 @@
     document.querySelectorAll('.btn.chip.mode').forEach((x) => x.classList.toggle('sel', x === b));
   }));
 
-  window.__arshot = { S, MP, MATCH, fire, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
+  window.__arshot = { S, MP, MATCH, fire, resetEnemyFx, paintEnemyTint, oppDeath, capture, sampleAt, deltaE, hostRoom, joinRoom, collect, placeMarkers, endMatch, dmgFloat, arenaStart, arenaRegister, arenaHurt, arenaRender, reload, cancelReload, paintHud, hurtFx, showTaggedOut, applyDamage, paintGun, placeMuzzle,
     setLook: (y, p) => { dragYaw = y; dragPitch = p || 0; smoothYaw = y; smoothPitch = p || 0; } };
 })();
